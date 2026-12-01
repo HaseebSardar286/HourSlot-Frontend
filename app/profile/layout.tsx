@@ -334,7 +334,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
                 slots.
               </p>
               <div className={styles.guestFooterSocials}>
-                <a href="mailto:support@duemet.app" aria-label="Email support">
+                <a href="mailto:duemet.info@gmail.com" aria-label="Email support">
                   <i className="fa-solid fa-envelope" />
                 </a>
                 <Link href="/profile/explore" aria-label="Explore marketplace">
@@ -380,7 +380,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
             <div className={styles.guestFooterLinks}>
               <Link href="/">Home</Link>
               <Link href="/profile/explore">Explore</Link>
-              <a href="mailto:support@duemet.app">Support</a>
+              <a href="mailto:duemet.info@gmail.com">Support</a>
             </div>
           </div>
         </div>

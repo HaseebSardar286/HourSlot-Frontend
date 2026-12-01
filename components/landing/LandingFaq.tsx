@@ -20,7 +20,7 @@ export default function LandingFaq() {
               <span className={styles.faqHelpIcon} aria-hidden><i className="fa-solid fa-headset" /></span>
               <strong>Still have a question?</strong>
               <p>Send us a message and we will help you get booked.</p>
-              <a href="mailto:hello@duemet.app" className={styles.textLink}>
+              <a href="mailto:duemet.info@gmail.com" className={styles.textLink}>
                 Email support <i className="fa-solid fa-arrow-right" />
               </a>
             </div>

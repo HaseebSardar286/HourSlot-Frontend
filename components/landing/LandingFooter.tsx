@@ -27,7 +27,7 @@ export default function LandingFooter() {
           <h4>Help</h4>
           <a href="#faq">FAQ</a>
           <Link href="/auth/login">Sign in</Link>
-          <a href="mailto:hello@duemet.app">hello@duemet.app</a>
+          <a href="mailto:duemet.info@gmail.com">duemet.info@gmail.com</a>
         </div>
       </div>
       <div className={styles.footerBottom}>
