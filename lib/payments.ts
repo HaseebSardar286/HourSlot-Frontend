@@ -205,8 +205,8 @@ export function billNumber(inv: Pick<Invoice, 'invoiceNumber' | 'requestNumber'>
 
 export type BillingOverview = {
   plan: { planCode: string; planName: string; status?: string; price?: number; currency?: string };
-  subscription: { status?: string; autoRenew?: boolean; safepayStatus?: string | null; currentPeriodStart?: string | null; currentPeriodEnd?: string | null; planCode?: string; planName?: string };
-  plans: { id: number; code: string; name: string; price: number; currency: string; billingInterval?: string; cardReady?: boolean }[];
+  subscription: { status?: string; autoRenew?: boolean; safepayStatus?: string | null; currentPeriodStart?: string | null; currentPeriodEnd?: string | null; planCode?: string; planName?: string; complimentary?: boolean; adminNote?: string | null };
+  plans: { id: number; code: string; name: string; price: number; yearlyPrice?: number | null; description?: string | null; highlight?: boolean; currency: string; billingInterval?: string; cardReady?: boolean }[];
   invoices: Invoice[];
   payee: Payee;
   terms: number[];

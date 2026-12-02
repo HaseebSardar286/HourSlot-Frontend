@@ -12,6 +12,9 @@ import EmptyState from '@/components/EmptyState';
 import Skeleton from '@/components/Skeleton';
 import CustomSelect from '@/components/CustomSelect';
 import PlaceSearch, { type PlacePick } from '@/components/PlaceSearch';
+import DirectionsPanel, { type Endpoint, type LivePos } from '@/components/DirectionsPanel';
+import { externalNavUrl } from '@/lib/routing';
+import { reverseGeocode } from '@/lib/geocode';
 import styles from './explore.module.css';
 
 const ExploreMap = dynamic(() => import('@/components/ExploreMap'), {
@@ -111,6 +114,20 @@ export default function ExplorePage() {
   const listPctRef = useRef(52);
   const [listPct, setListPct] = useState(52);
   const [splitting, setSplitting] = useState(false);
+  // Directions: the From/To the panel opens with, the drawn road line, and the live GPS fix while navigating.
+  const [directions, setDirections] = useState<{ from: Endpoint | null; to: Endpoint | null; key: number } | null>(null);
+  const [routeLine, setRouteLine] = useState<[number, number][] | null>(null);
+  const [livePos, setLivePos] = useState<LivePos | null>(null);
+  const [navigating, setNavigating] = useState(false);
+  // The customer's real GPS position (coords may instead be a searched place).
+  const [myGps, setMyGps] = useState<{ lat: number; lng: number } | null>(null);
+  // The place picked in "Search any place", shown as a Google-style place card.
+  const [placeCard, setPlaceCard] = useState<{ lat: number; lng: number; label: string; dropped?: boolean } | null>(null);
+  // "Choose on map" for a directions box, and the spot handed back to the panel.
+  const [pickFor, setPickFor] = useState<'from' | 'to' | null>(null);
+  const [mapPick, setMapPick] = useState<{ which: 'from' | 'to'; endpoint: Endpoint; key: number } | null>(null);
+  const [dirEnds, setDirEnds] = useState<{ from: Endpoint | null; to: Endpoint | null }>({ from: null, to: null });
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
 
   const loadNearby = useCallback(async (lat: number, lon: number, queryVal = '', radius = radiusKm) => {
     setLoading(true);
@@ -228,7 +245,9 @@ export default function ExplorePage() {
       setLocating(false);
       const next = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
       setCoords(next);
+      setMyGps({ lat: next.lat, lng: next.lon });
       setSearchedPlace(null);
+      setPlaceCard(null);
       setLocationLabel('Near you');
       if (modeRef.current === 'best') {
         // Best stays "anywhere"; the position only adds a distance to each card.
@@ -300,6 +319,8 @@ export default function ExplorePage() {
     setSearchedPlace(p.label);
     setLocationLabel(p.label);
     setFocusPoint({ lat: p.lat, lng: p.lon, key: Date.now() });
+    setPlaceCard({ lat: p.lat, lng: p.lon, label: p.label });
+    setSelectedId(null);
     setLocNotice(null);
     setMode('near');
     loadNearby(p.lat, p.lon, searchQuery, radiusKm);
@@ -563,6 +584,56 @@ export default function ExplorePage() {
     [sortedBranches]
   );
 
+  const hasShopLocation = (b: ExploreBranch) =>
+    Number.isFinite(b.latitude) &&
+    Number.isFinite(b.longitude) &&
+    (Math.abs(b.latitude as number) >= 0.0001 || Math.abs(b.longitude as number) >= 0.0001);
+
+  /** Open Google-style directions to a provider or place; the panel finds the start (GPS) itself. */
+  const openDirections = (to: Endpoint) => {
+    setDirections((d) => ({ from: null, to, key: (d?.key ?? 0) + 1 }));
+  };
+  const branchEndpoint = (b: ExploreBranch): Endpoint => ({
+    lat: b.latitude as number,
+    lng: b.longitude as number,
+    label: b.business?.name || b.name || 'Provider',
+  });
+  /** Tap in "Choose on map" mode fills that box; otherwise right-click / long-press drops a pin. */
+  const handleMapPick = async (lat: number, lng: number) => {
+    if (navigating) return;
+    const which = pickFor;
+    if (which) setPickFor(null);
+    else {
+      setSelectedId(null);
+      setPlaceCard({ lat, lng, label: 'Dropped pin', dropped: true });
+    }
+    const g = await reverseGeocode(lat, lng);
+    if (which) {
+      setMapPick((m) => ({ which, endpoint: { lat, lng, label: g.label }, key: (m?.key ?? 0) + 1 }));
+    } else {
+      setPlaceCard((c) => (c && c.lat === lat && c.lng === lng ? { ...c, label: g.label } : c));
+    }
+  };
+
+  const mapPins = useMemo(() => {
+    const out: { lat: number; lng: number; kind: 'place' | 'start' | 'end' }[] = [];
+    if (directions) {
+      if (dirEnds.from && !dirEnds.from.mine) out.push({ lat: dirEnds.from.lat, lng: dirEnds.from.lng, kind: 'start' });
+      if (dirEnds.to && !dirEnds.to.mine) out.push({ lat: dirEnds.to.lat, lng: dirEnds.to.lng, kind: 'end' });
+    } else if (placeCard?.dropped) {
+      out.push({ lat: placeCard.lat, lng: placeCard.lng, kind: 'place' });
+    }
+    return out;
+  }, [directions, dirEnds, placeCard]);
+
+  const closeDirections = () => {
+    setPickFor(null);
+    setDirections(null);
+    setRouteLine(null);
+    setLivePos(null);
+    setNavigating(false);
+  };
+
   const previewId = hoveredId ?? selectedId;
   const selected = sortedBranches.find((b) => b.id === previewId) || null;
 
@@ -639,9 +710,16 @@ export default function ExplorePage() {
                 <em>New on Duemet</em>
               )}
             </span>
-            <Link href={href} className={styles.bookLink}>
-              View &amp; book
-            </Link>
+            <span className={styles.cardActions}>
+              {hasShopLocation(b) && (
+                <button type="button" className={styles.directionsLink} onClick={() => openDirections(branchEndpoint(b))}>
+                  <i className="fa-solid fa-diamond-turn-right" aria-hidden /> Directions
+                </button>
+              )}
+              <Link href={href} className={styles.bookLink}>
+                View &amp; book
+              </Link>
+            </span>
           </div>
         </div>
       </article>
@@ -659,7 +737,7 @@ export default function ExplorePage() {
   return (
     <div
       ref={splitRef}
-      className={`${styles.dashExplore} ${isAuthenticated ? '' : styles.dashExploreGuest} ${splitting ? styles.dashExploreSplitting : ''}`}
+      className={`${styles.dashExplore} ${isAuthenticated ? '' : styles.dashExploreGuest} ${splitting ? styles.dashExploreSplitting : ''} ${navigating ? styles.dashExploreNav : ''}`}
       style={{ ['--find-pane-width' as string]: `${listPct}%` }}
     >
       <section className={styles.findPane}>
@@ -901,13 +979,21 @@ export default function ExplorePage() {
       />
 
       <section className={styles.mapPane} aria-label="Map of providers">
-        <PlaceSearch onPick={goToPlace} className={styles.placeSearch} />
+        {!directions && <PlaceSearch onPick={goToPlace} near={myGps ?? mapCenter} className={styles.placeSearch} />}
         <ExploreMap
-          userLocationLabel={searchedPlace ? searchedPlace : undefined}
+          userLocationLabel={livePos ? undefined : searchedPlace ? searchedPlace : undefined}
           focusPoint={focusPoint}
           fitMarkers={!searchedPlace}
           markers={mapMarkers}
-          userLocation={coords ? { lat: coords.lat, lng: coords.lon, accuracy: coords.accuracy } : null}
+          route={routeLine}
+          followUser={navigating}
+          pickMode={Boolean(pickFor)}
+          onMapPick={handleMapPick}
+          pins={mapPins}
+          onCenterChange={(lat, lng) => setMapCenter({ lat, lng })}
+          userLocation={
+            livePos ?? (coords ? { lat: coords.lat, lng: coords.lon, accuracy: coords.accuracy } : null)
+          }
           selectedId={previewId}
           onMarkerClick={(id) => setSelectedId(id)}
           locating={locating}
@@ -915,7 +1001,52 @@ export default function ExplorePage() {
           className={styles.fillMap}
           otherPlacesQuery={activeCategory || searchQuery}
         />
-        {selected?.business && (
+        {directions && (
+          <DirectionsPanel
+            key={directions.key}
+            initialFrom={directions.from}
+            initialTo={directions.to}
+            myLocation={myGps}
+            onClose={closeDirections}
+            onRoute={setRouteLine}
+            onLivePosition={setLivePos}
+            onNavChange={setNavigating}
+            onChooseOnMap={setPickFor}
+            mapPick={mapPick}
+            near={myGps ?? mapCenter}
+            hidden={Boolean(pickFor)}
+            onEndpoints={(from, to) => setDirEnds({ from, to })}
+          />
+        )}
+        {pickFor && (
+          <div className={styles.pickBanner} role="status">
+            <i className="fa-solid fa-map-pin" aria-hidden />
+            <span>Tap the map to choose the {pickFor === 'from' ? 'starting point' : 'destination'}</span>
+            <button type="button" onClick={() => setPickFor(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
+        {placeCard && !selected && !directions && (
+          <div className={styles.placeCard}>
+            <div className={styles.placeCardBody}>
+              <strong>{placeCard.label}</strong>
+              <span>{placeCard.dropped ? `Dropped pin · ${placeCard.lat.toFixed(5)}, ${placeCard.lng.toFixed(5)}` : 'Searched place'}</span>
+            </div>
+            <div className={styles.placeCardBtns}>
+              <button type="button" className={styles.dirBtn} onClick={() => openDirections(placeCard)}>
+                <i className="fa-solid fa-diamond-turn-right" aria-hidden /> Directions
+              </button>
+              <a className={styles.gmapsBtn} href={externalNavUrl(placeCard)} target="_blank" rel="noopener noreferrer">
+                <i className="fa-brands fa-google" aria-hidden /> Navigate
+              </a>
+              <button type="button" className={styles.mapCardClose} onClick={() => setPlaceCard(null)} aria-label="Close">
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+          </div>
+        )}
+        {selected?.business && !directions && (
           <div className={styles.mapCard}>
             <div className={styles.mapCardThumb}>
               {coverFor(selected) ? (
@@ -934,6 +1065,16 @@ export default function ExplorePage() {
                   : ''}
                 {selected.business.primaryCategory?.name || 'Service'}
               </span>
+              {hasShopLocation(selected) && (
+                <span className={styles.cardActions}>
+                  <button type="button" className={styles.directionsLink} onClick={() => openDirections(branchEndpoint(selected))}>
+                    <i className="fa-solid fa-diamond-turn-right" aria-hidden /> Directions
+                  </button>
+                  <a className={styles.directionsLink} href={externalNavUrl(branchEndpoint(selected))} target="_blank" rel="noopener noreferrer">
+                    <i className="fa-brands fa-google" aria-hidden /> Navigate
+                  </a>
+                </span>
+              )}
             </div>
             <Link href={branchProfileHref(selected)} className={styles.mapCardBook}>
               View &amp; book

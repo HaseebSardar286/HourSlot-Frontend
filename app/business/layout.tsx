@@ -9,6 +9,7 @@ import { OrgLocaleProvider } from '@/lib/org-locale-context';
 import { hasFeature } from '@/lib/plan';
 import { apiFetch } from '@/lib/api';
 import NotificationPanel from '@/components/NotificationPanel';
+import PlanRenewalBanner from '@/components/workspace/PlanRenewalBanner';
 import styles from './business-layout.module.css';
 import { BUSINESS_OWNER_NAV, BUSINESS_STAFF_GROUPS, BUSINESS_STAFF_NAV, PROVIDER_BLOCKED_PREFIXES, type NavItem } from '@/lib/nav';
 
@@ -300,7 +301,10 @@ function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className={styles.pageBody}>{children}</main>
+        <main className={styles.pageBody}>
+          {!isStaff && <PlanRenewalBanner />}
+          {children}
+        </main>
       </div>
     </div>
   );

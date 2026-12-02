@@ -10,6 +10,7 @@ import Modal from '@/components/Modal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { formatMoney } from '@/lib/money';
 import styles from './business-detail.module.css';
+import BusinessPlanPanel from './BusinessPlanPanel';
 
 interface Owner {
   email: string;
@@ -347,6 +348,8 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
       </div>
+
+      <BusinessPlanPanel businessId={businessId} />
 
       <div className={styles.detailGrid}>
         <div className={styles.column}>

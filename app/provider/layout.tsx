@@ -9,6 +9,7 @@ import { OrgLocaleProvider } from '@/lib/org-locale-context';
 import { hasFeature } from '@/lib/plan';
 import { apiFetch } from '@/lib/api';
 import NotificationPanel from '@/components/NotificationPanel';
+import PlanRenewalBanner from '@/components/workspace/PlanRenewalBanner';
 import { fetchPresence, pushPresence } from '@/lib/provider-presence';
 import styles from './provider-layout.module.css';
 import { BUSINESS_BLOCKED_PROVIDER_PREFIXES, PROVIDER_BLOCKED_PREFIXES, PROVIDER_NAV, flatten, type NavItem } from '@/lib/nav';
@@ -310,7 +311,10 @@ function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className={styles.pageBody}>{children}</main>
+        <main className={styles.pageBody}>
+          <PlanRenewalBanner />
+          {children}
+        </main>
       </div>
     </div>
   );
