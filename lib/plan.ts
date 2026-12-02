@@ -10,8 +10,13 @@ export type OwnerPlan = {
     branches: number;
     staff: number;
     businesses: number;
+    serviceAreas?: number;
+    bookingsThisMonth?: number;
   };
   unlocksAt: Record<string, string>;
+  /** End of the paid period (ISO), null on Starter. */
+  periodEnd?: string | null;
+  graceDays?: number;
 };
 
 export function hasFeature(plan: OwnerPlan | null, code: string): boolean {
@@ -23,7 +28,7 @@ export function hasFeature(plan: OwnerPlan | null, code: string): boolean {
 
 export function atLimit(
   plan: OwnerPlan | null,
-  usageKey: 'branches' | 'staff' | 'businesses',
+  usageKey: 'branches' | 'staff' | 'businesses' | 'serviceAreas' | 'bookingsThisMonth',
   limitCode: string
 ): boolean {
   // Unknown plan (fetch failed): don't lock the UI; the API still enforces the real limit.
@@ -31,7 +36,7 @@ export function atLimit(
     return false;
   }
   const max = Number(plan.entitlements[limitCode]);
-  if (max >= 999) {
+  if (isUnlimited(max)) {
     return false;
   }
   return (plan.usage?.[usageKey] ?? 0) >= max;
@@ -50,8 +55,24 @@ export function limitHint(plan: OwnerPlan | null, limitCode: string, unit: strin
   }
   const current = plan.planName || 'Starter';
   const max = Number(plan?.entitlements?.[limitCode] ?? 0);
+  if (isUnlimited(max)) {
+    return `Your ${current} plan has no limit on ${unit}.`;
+  }
   const target = plan?.unlocksAt?.[limitCode] || 'a higher plan';
   // "branches" -> "branch", "staff members" -> "staff member" when the limit is 1.
   const label = max === 1 ? unit.replace(/(es|s)$/, (m) => (unit.endsWith('ches') ? '' : m === 'es' ? 'e' : '')) : unit;
   return `Your ${current} plan allows ${max} ${label}. Upgrade to ${target} to add more.`;
 }
+
+/** -1 means unlimited (set by the admin in Plans & limits). */
+export function isUnlimited(max: number): boolean {
+  return max < 0;
+}
+
+/** Limits shown as usage bars: plan limit code -> usage key. */
+export const USAGE_OF: Record<string, keyof OwnerPlan['usage']> = {
+  max_bookings_monthly: 'bookingsThisMonth',
+  max_staff: 'staff',
+  max_branches: 'branches',
+  max_service_areas: 'serviceAreas',
+};

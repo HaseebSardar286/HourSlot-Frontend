@@ -2310,3 +2310,166 @@
 @media (max-width: 640px) {
   .placeSearch { top: 8px; left: 8px; right: 56px; }
 }
+
+/* Directions */
+.cardActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.directionsLink {
+  border: 0;
+  background: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-primary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.directionsLink:hover {
+  text-decoration: underline;
+}
+
+.mapCardBody .directionsLink {
+  margin-top: 4px;
+}
+
+/* Google-style card for a searched place */
+.placeCard {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 600;
+  width: min(440px, calc(100% - 40px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(60, 64, 67, .3), 0 2px 14px rgba(60, 64, 67, .15);
+}
+
+.placeCardBody strong {
+  display: block;
+  font-size: 1.05rem;
+  color: #202124;
+}
+
+.placeCardBody span {
+  font-size: 0.8rem;
+  color: #5f6368;
+}
+
+.placeCardBtns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dirBtn,
+.gmapsBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.dirBtn {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+.dirBtn:hover {
+  background: #1d4ed8;
+}
+
+.gmapsBtn {
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #2563eb;
+}
+
+.gmapsBtn:hover {
+  border-color: #2563eb;
+}
+
+.placeCardBtns .mapCardClose {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+}
+
+@media (max-width: 960px) {
+  .placeCard {
+    left: 12px;
+    width: calc(100% - 24px);
+    bottom: 12px;
+  }
+
+  /* The map must never spill over the list below it (that hid "Use my location"). */
+  .mapPane {
+    overflow: hidden;
+    flex: 0 0 46vh !important;
+    min-height: 300px !important;
+  }
+
+  /* Live navigation: the map takes the whole phone screen, like Google Maps. */
+  .dashExploreNav .mapPane {
+    position: fixed !important;
+    inset: 0;
+    z-index: 2000;
+    flex: none !important;
+    height: 100dvh;
+  }
+
+  .dashExploreNav .placeSearch {
+    display: none;
+  }
+}
+
+/* "Choose on map" prompt */
+.pickBanner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1003;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 999px;
+  background: #202124;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+}
+
+.pickBanner i {
+  color: #f28b82;
+}
+
+.pickBanner button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}

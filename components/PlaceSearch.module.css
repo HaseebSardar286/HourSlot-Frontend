@@ -18,3 +18,11 @@
 .itemOn > i { color: #2563eb; }
 .note { padding: 8px 10px; color: #64748b; font-size: .8rem; }
 .credit { padding: 4px 10px 2px; color: #94a3b8; font-size: .68rem; text-align: right; }
+/* boxed From / To field inside the directions panel */
+.field { max-width: none; }
+.field .bar { height: 38px; box-shadow: none; background: #f8fafc; border-color: #e2e8f0; }
+.field .bar:focus-within { background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.field .list { z-index: 40; }
+@media (max-width: 640px) {
+  .bar input { font-size: 16px; }
+}

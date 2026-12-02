@@ -69,6 +69,10 @@ export async function apiFetch<T = unknown>(
     const errBody = (await res.json().catch(() => ({
       message: res.statusText,
     }))) as ApiError;
+    // A plan limit anywhere in the owner app opens the one upgrade prompt (components/UpgradePrompt).
+    if ((errBody as { code?: string })?.code === 'PLAN_LIMIT' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('duemet:plan-limit', { detail: { message: errBody.message, path } }));
+    }
     throw errBody;
   }
 

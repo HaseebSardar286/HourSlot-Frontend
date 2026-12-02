@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api';
 import Modal from '@/components/Modal';
 import Dropdown from '@/components/ui/Dropdown';
 import { METHOD_ICON, METHOD_LABEL, money, type Invoice, type MethodType, type Payee } from '@/lib/payments';
-import { PayeeDetails } from './SubscriptionBilling';
+import { PayeeDetails } from './PayeeDetails';
 import s from './tools.module.css';
 
 export type PlanPayment = {

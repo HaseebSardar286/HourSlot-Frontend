@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { useEffect, useId, useRef, useState } from 'react';
+import { parseCoordinates, reverseGeocode, searchPlaces, type GeoResult } from '@/lib/geocode';
 import styles from './PlaceSearch.module.css';
 
 export interface PlacePick {
@@ -11,84 +11,105 @@ export interface PlacePick {
   label: string;
 }
 
-type NominatimRow = { lat: string; lon: string; display_name: string; type?: string; class?: string };
-
-/** "Gulberg III, Lahore, Punjab, Pakistan" -> title "Gulberg III", detail "Lahore, Punjab, Pakistan". */
-function split(display: string) {
-  const parts = display.split(',').map((p) => p.trim()).filter(Boolean);
-  return { title: parts[0] || display, detail: parts.slice(1).join(', ') };
-}
-
-function shortLabel(display: string) {
-  const parts = display.split(',').map((p) => p.trim()).filter(Boolean);
-  return parts.slice(0, 2).join(', ');
+interface Props {
+  onPick: (p: PlacePick) => void;
+  className?: string;
+  placeholder?: string;
+  /** Starting text, e.g. the place already chosen. */
+  defaultValue?: string;
+  /** Font Awesome icon on the left. */
+  icon?: string;
+  /** Adds a "Your location" choice at the top of the list (directions From/To boxes). */
+  onMyLocation?: () => void;
+  /** Adds a "Choose on map" choice: the next tap on the map picks the spot. */
+  onChooseOnMap?: () => void;
+  /** Rank results near this point (customer or map centre). */
+  near?: { lat: number; lng: number } | null;
+  /** Compact boxed field instead of the floating search bar. */
+  field?: boolean;
+  ariaLabel?: string;
 }
 
 /**
- * Search any place on the free OpenStreetMap place search (through our backend, which caches and
- * keeps to the one-request-a-second rule). Suggestions appear after a short pause in typing.
+ * Search any place on two free OpenStreetMap engines (Photon + Nominatim). Pasting coordinates or a
+ * Google Maps link jumps to that exact spot, which is the dependable way to reach a house number.
  */
-export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePick) => void; className?: string }) {
-  const [q, setQ] = useState('');
-  const [rows, setRows] = useState<NominatimRow[]>([]);
+export default function PlaceSearch({
+  onPick,
+  className,
+  placeholder = 'Search a place, street, or paste a Google Maps link',
+  defaultValue = '',
+  icon = 'fa-map-location-dot',
+  onMyLocation,
+  onChooseOnMap,
+  near = null,
+  field = false,
+  ariaLabel = 'Search any place on the map',
+}: Props) {
+  const [q, setQ] = useState(defaultValue);
+  const listId = useId();
+  const [rows, setRows] = useState<GeoResult[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const seq = useRef(0);
+  const ctrl = useRef<AbortController | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const nearRef = useRef(near);
+  useEffect(() => {
+    nearRef.current = near;
+  }, [near]);
 
   async function lookup(text: string) {
-    const mine = ++seq.current;
+    ctrl.current?.abort();
+    const mine = new AbortController();
+    ctrl.current = mine;
     setBusy(true);
     setNote(null);
     try {
-      const res = await apiFetch<NominatimRow[]>(`/api/public/geocode?limit=5&q=${encodeURIComponent(text)}`, { skipAuth: true });
-      if (mine !== seq.current) return;
-      // The same mall or area often comes back as several map objects; keep one per name and spot.
-      const seen = new Set<string>();
-      const unique = (res || []).filter((r) => {
-        const key = `${split(r.display_name).title.toLowerCase()}|${Number(r.lat).toFixed(2)},${Number(r.lon).toFixed(2)}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-      setRows(unique);
-      setActive(-1);
+      const coords = parseCoordinates(text);
+      const found = coords ? [await reverseGeocode(coords.lat, coords.lon)] : await searchPlaces(text, nearRef.current, mine.signal);
+      if (mine.signal.aborted) return;
+      setRows(found);
+      setActive(found.length ? 0 : -1);
       setOpen(true);
-      if (unique.length === 0) setNote('No place found. Try adding the city.');
+      if (found.length === 0) {
+        setNote('Not found. Try a nearby landmark, paste a Google Maps link, or choose on the map.');
+      }
     } catch {
-      if (mine !== seq.current) return;
+      if (mine.signal.aborted) return;
       setRows([]);
       setOpen(true);
       setNote('Place search is busy. Try again in a moment.');
     } finally {
-      if (mine === seq.current) setBusy(false);
+      if (!mine.signal.aborted) setBusy(false);
     }
   }
 
   function onChange(text: string) {
     setQ(text);
     if (timer.current) clearTimeout(timer.current);
-    if (text.trim().length < 3) {
-      seq.current++;
+    const t = text.trim();
+    if (parseCoordinates(t)) {
+      lookup(t);
+      return;
+    }
+    if (t.length < 3) {
+      ctrl.current?.abort();
       setRows([]);
-      setOpen(false);
+      setNote(null);
+      setOpen(Boolean(onMyLocation || onChooseOnMap));
       setBusy(false);
       return;
     }
-    // Wait for a pause in typing: the free service allows about one search a second.
-    timer.current = setTimeout(() => lookup(text.trim()), 700);
+    timer.current = setTimeout(() => lookup(t), 450);
   }
 
-  function pick(r: NominatimRow) {
-    const lat = Number(r.lat);
-    const lon = Number(r.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-    setQ(shortLabel(r.display_name));
+  function pick(r: GeoResult) {
+    setQ(r.label);
     setOpen(false);
-    onPick({ lat, lon, label: shortLabel(r.display_name) });
+    onPick({ lat: r.lat, lon: r.lon, label: r.label });
   }
 
   useEffect(() => {
@@ -99,11 +120,14 @@ export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePi
     return () => {
       document.removeEventListener('mousedown', close);
       if (timer.current) clearTimeout(timer.current);
+      ctrl.current?.abort();
     };
   }, []);
 
+  const hasExtras = Boolean(onMyLocation || onChooseOnMap);
+
   return (
-    <div ref={box} className={`${styles.wrap} ${className || ''}`}>
+    <div ref={box} className={`${styles.wrap} ${field ? styles.field : ''} ${className || ''}`}>
       <form
         className={styles.bar}
         role="search"
@@ -114,11 +138,14 @@ export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePi
           else if (q.trim().length >= 3) lookup(q.trim());
         }}
       >
-        <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-map-location-dot'}`} aria-hidden />
+        <i className={`fa-solid ${busy ? 'fa-spinner fa-spin' : icon}`} aria-hidden />
         <input
           value={q}
           onChange={(e) => onChange(e.target.value)}
-          onFocus={() => rows.length > 0 && setOpen(true)}
+          onFocus={(e) => {
+            if (hasExtras) e.currentTarget.select();
+            if (rows.length > 0 || hasExtras) setOpen(true);
+          }}
           onKeyDown={(e) => {
             if (!open || rows.length === 0) return;
             if (e.key === 'ArrowDown') {
@@ -131,11 +158,12 @@ export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePi
               setOpen(false);
             }
           }}
-          placeholder="Search any place: area, street, landmark"
+          placeholder={placeholder}
           role="combobox"
-          aria-label="Search any place on the map"
+          aria-label={ariaLabel}
           aria-autocomplete="list"
           aria-expanded={open}
+          aria-controls={listId}
         />
         {q && (
           <button
@@ -143,9 +171,10 @@ export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePi
             className={styles.clear}
             aria-label="Clear place search"
             onClick={() => {
-              seq.current++;
+              ctrl.current?.abort();
               setQ('');
               setRows([]);
+              setNote(null);
               setOpen(false);
               setBusy(false);
             }}
@@ -154,29 +183,62 @@ export default function PlaceSearch({ onPick, className }: { onPick: (p: PlacePi
           </button>
         )}
       </form>
-      {open && (rows.length > 0 || note) && (
-        <ul className={styles.list} role="listbox">
-          {rows.map((r, i) => {
-            const { title, detail } = split(r.display_name);
-            return (
-              <li key={`${r.lat},${r.lon},${i}`} role="option" aria-selected={i === active}>
-                <button
-                  type="button"
-                  className={`${styles.item} ${i === active ? styles.itemOn : ''}`}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => pick(r)}
-                >
-                  <i className="fa-solid fa-location-dot" aria-hidden />
-                  <span>
-                    <strong>{title}</strong>
-                    {detail && <em>{detail}</em>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+      {open && (rows.length > 0 || note || hasExtras) && (
+        <ul id={listId} className={styles.list} role="listbox">
+          {onMyLocation && (
+            <li role="option" aria-selected={false}>
+              <button
+                type="button"
+                className={styles.item}
+                onClick={() => {
+                  setQ('Your location');
+                  setOpen(false);
+                  onMyLocation();
+                }}
+              >
+                <i className="fa-solid fa-location-crosshairs" aria-hidden style={{ color: '#2563eb' }} />
+                <span>
+                  <strong>Your location</strong>
+                </span>
+              </button>
+            </li>
+          )}
+          {onChooseOnMap && (
+            <li role="option" aria-selected={false}>
+              <button
+                type="button"
+                className={styles.item}
+                onClick={() => {
+                  setOpen(false);
+                  onChooseOnMap();
+                }}
+              >
+                <i className="fa-solid fa-map-pin" aria-hidden style={{ color: '#ea4335' }} />
+                <span>
+                  <strong>Choose on map</strong>
+                  <em>Tap the exact spot, e.g. a house or gate</em>
+                </span>
+              </button>
+            </li>
+          )}
+          {rows.map((r, i) => (
+            <li key={`${r.lat},${r.lon},${i}`} role="option" aria-selected={i === active}>
+              <button
+                type="button"
+                className={`${styles.item} ${i === active ? styles.itemOn : ''}`}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(r)}
+              >
+                <i className={`fa-solid ${r.kind === 'coords' ? 'fa-crosshairs' : 'fa-location-dot'}`} aria-hidden />
+                <span>
+                  <strong>{r.title}</strong>
+                  {r.detail && <em>{r.detail}</em>}
+                </span>
+              </button>
+            </li>
+          ))}
           {note && <li className={styles.note}>{note}</li>}
-          <li className={styles.credit}>Places from OpenStreetMap</li>
+          {(rows.length > 0 || note) && <li className={styles.credit}>Places from OpenStreetMap</li>}
         </ul>
       )}
     </div>

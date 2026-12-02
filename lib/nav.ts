@@ -64,6 +64,7 @@ export const ADMIN_NAV: NavGroup[] = [
     icon: 'fa-file-invoice',
     children: [
       { href: '/admin/billing', icon: 'fa-file-invoice', label: 'Billing' },
+      { href: '/admin/plans', icon: 'fa-layer-group', label: 'Plans & limits' },
       { href: '/admin/support', icon: 'fa-life-ring', label: 'Support' },
       { href: '/admin/disputes', icon: 'fa-scale-balanced', label: 'Disputes' },
     ],
@@ -144,8 +145,8 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     icon: 'fa-chart-pie',
     children: [
       { href: '/business/reports', icon: 'fa-chart-line', label: 'Performance', exact: true },
-      { href: '/business/reports/team', icon: 'fa-user-tie', label: 'Team' },
-      { href: '/business/reports/customers', icon: 'fa-users', label: 'Customers & services' },
+      { href: '/business/reports/team', icon: 'fa-user-tie', label: 'Team', entitlement: 'full_insights' },
+      { href: '/business/reports/customers', icon: 'fa-users', label: 'Customers & services', entitlement: 'full_insights' },
     ],
   },
   {
@@ -153,7 +154,7 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     label: 'Operations',
     icon: 'fa-calendar-check',
     children: [
-      { href: '/business/front-desk', icon: 'fa-bell-concierge', label: 'Front desk' },
+      { href: '/business/front-desk', icon: 'fa-bell-concierge', label: 'Front desk', entitlement: 'front_desk' },
       { href: '/business/bookings', icon: 'fa-calendar-check', label: 'Bookings' },
       { href: '/business/availability', icon: 'fa-clock', label: 'Availability' },
       { href: '/business/booking-tools', icon: 'fa-sliders', label: 'Booking tools' },
@@ -165,11 +166,11 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     label: 'Team operations',
     icon: 'fa-people-roof',
     children: [
-      { href: '/business/staff-schedule', icon: 'fa-calendar-week', label: 'Staff schedule' },
-      { href: '/business/time-off', icon: 'fa-umbrella-beach', label: 'Time off & swaps' },
-      { href: '/business/attendance', icon: 'fa-user-clock', label: 'Attendance' },
-      { href: '/business/team-pay', icon: 'fa-money-check-dollar', label: 'Commission & pay' },
-      { href: '/business/checklists', icon: 'fa-list-check', label: 'Checklists' },
+      { href: '/business/staff-schedule', icon: 'fa-calendar-week', label: 'Staff schedule', entitlement: 'staff_tools' },
+      { href: '/business/time-off', icon: 'fa-umbrella-beach', label: 'Time off & swaps', entitlement: 'staff_tools' },
+      { href: '/business/attendance', icon: 'fa-user-clock', label: 'Attendance', entitlement: 'staff_tools' },
+      { href: '/business/team-pay', icon: 'fa-money-check-dollar', label: 'Commission & pay', entitlement: 'staff_tools' },
+      { href: '/business/checklists', icon: 'fa-list-check', label: 'Checklists', entitlement: 'staff_tools' },
     ],
   },
   {
@@ -259,7 +260,7 @@ export const PROVIDER_NAV: NavGroup[] = [
       { href: '/provider/customers', icon: 'fa-users', label: 'Customers' },
       { href: '/provider/availability', icon: 'fa-clock', label: 'Availability' },
       { href: '/provider/booking-tools', icon: 'fa-sliders', label: 'Booking tools' },
-      { href: '/provider/front-desk', icon: 'fa-bell-concierge', label: 'Front desk' },
+      { href: '/provider/front-desk', icon: 'fa-bell-concierge', label: 'Front desk', entitlement: 'front_desk' },
       { href: '/provider/payments', icon: 'fa-wallet', label: 'Payments' },
     ],
   },

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import type { OwnerPlan } from '@/lib/plan';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 type OwnerPlanContextValue = {
   plan: OwnerPlan | null;
@@ -51,6 +52,8 @@ export function OwnerPlanProvider({ children }: { children: React.ReactNode }) {
   return (
     <OwnerPlanContext.Provider value={value}>
       {children}
+      {/* Owners only: staff and customers never see an upgrade prompt. */}
+      {user?.role === 'BUSINESS_OWNER' && <UpgradePrompt />}
     </OwnerPlanContext.Provider>
   );
 }

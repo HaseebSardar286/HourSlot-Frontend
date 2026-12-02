@@ -118,7 +118,8 @@ export async function fetchOsmPlaces(
     const address = [street, t['addr:suburb'] || t['addr:district'], t['addr:city']].filter(Boolean).join(', ');
     places.push({
       id: `${el.type}/${el.id}`,
-      name: t['name:en'] || t.name,
+      // English first; skip the Urdu name when any Latin-script name exists.
+      name: t['name:en'] || t['int_name'] || t['name:latin'] || (/[؀-ۿ]/.test(t.name) && t['alt_name'] && !/[؀-ۿ]/.test(t['alt_name']) ? t['alt_name'] : t.name),
       lat,
       lng,
       kind: LABELS[kindTag] || (kindTag ? kindTag.replace(/_/g, ' ') : undefined),

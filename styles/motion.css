@@ -144,7 +144,9 @@
 
 /* Route / page enter */
 .hs-page-enter {
-  animation: hsSlideUp 0.45s var(--hs-ease) both;
+  /* "backwards", not "both": a transform left on the wrapper after the animation would trap every
+     position:fixed child (bottom sheets, full-screen map) inside the page instead of the screen. */
+  animation: hsSlideUp 0.45s var(--hs-ease) backwards;
 }
 
 /* Micro-interactions */
