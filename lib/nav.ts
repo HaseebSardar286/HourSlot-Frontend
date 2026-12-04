@@ -46,6 +46,7 @@ export const ADMIN_NAV: NavGroup[] = [
     children: [
       { href: '/admin/users', icon: 'fa-users', label: 'User Accounts' },
       { href: '/admin/businesses', icon: 'fa-store', label: 'Businesses' },
+      { href: '/admin/test-businesses', icon: 'fa-flask', label: 'Test businesses' },
     ],
   },
   {
