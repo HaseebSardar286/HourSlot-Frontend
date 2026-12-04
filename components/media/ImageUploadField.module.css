@@ -1,0 +1,16 @@
+.wrap { display: flex; align-items: center; gap: 16px; }
+.wrapWide { flex-direction: column; align-items: stretch; }
+.frame { position: relative; flex: none; padding: 0; overflow: hidden; border: 1px dashed #cbd5e1; background: #f1f5f9; cursor: pointer; }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.circle { width: 84px; height: 84px; border-radius: 50%; }
+.square { width: 84px; height: 84px; border-radius: 14px; }
+.wide { width: 100%; aspect-ratio: 16 / 9; max-height: 220px; border-radius: 12px; }
+.empty { display: grid; place-items: center; width: 100%; height: 100%; color: #94a3b8; font-size: 1.4rem; font-weight: 700; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 23, 42, 0.45); color: #fff; opacity: 0; transition: opacity 0.15s; }
+.frame:hover .overlay, .frame:focus-visible .overlay, .frame:disabled .overlay { opacity: 1; }
+.side { display: grid; gap: 4px; min-width: 0; }
+.side strong { font-size: 0.9rem; color: #0f172a; }
+.side span { font-size: 0.8rem; color: #64748b; }
+.actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.remove { border: 0; background: none; color: #b91c1c; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.err { margin: 4px 0 0; font-size: 0.8rem; color: #b91c1c; }

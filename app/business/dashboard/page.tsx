@@ -12,6 +12,7 @@ import CustomSelect from '@/components/CustomSelect';
 import { StatCard, MetricGrid } from '@/components/StatCard';
 import { useOrgLocale } from '@/lib/org-locale-context';
 import { useAuth } from '@/lib/auth-context';
+import ImageUploadField from '@/components/media/ImageUploadField';
 import styles from './dashboard.module.css';
 
 interface Category {
@@ -563,7 +564,7 @@ export default function BusinessDashboardPage() {
             <div className={styles.dashboardMain}>
               {/* Setup checklist progress */}
               {setupPercent < 100 && (
-                <div className={`surface ${styles.setupProgressCard}`}>
+                <div className={`surface ${styles.setupProgressCard}`} data-tour="setup-checklist">
                   <div className={styles.setupCardHeader}>
                     <div>
                       <h4>Complete Setup Checklist</h4>
@@ -799,19 +800,38 @@ export default function BusinessDashboardPage() {
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="logoUrl">
-              Logo image URL
-            </label>
-              <input
-                id="logoUrl"
-                type="text"
-                className="input-field"
-                value={formData.logoUrl}
-                onChange={(e) => handleInputChange('logoUrl', e.target.value)}
-                disabled={business?.status === 'SUSPENDED'}
-              />
-            </div>
+            {business?.status !== 'SUSPENDED' && (
+              <div className={styles.brandImages}>
+                <ImageUploadField
+                  shape="square"
+                  label="Logo"
+                  hint="Square works best. Shown on your page, in search and on bookings."
+                  src={formData.logoUrl || null}
+                  fallback={<i className="fa-solid fa-store" />}
+                  onUpload={async (file) => {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('purpose', 'logo');
+                    const res = await apiFetch<{ logoUrl: string }>('/api/business/media/upload', { method: 'POST', body: fd });
+                    handleInputChange('logoUrl', res.logoUrl);
+                    setBusiness((b) => (b ? { ...b, logoUrl: res.logoUrl } : b));
+                  }}
+                />
+                <ImageUploadField
+                  shape="wide"
+                  label="Cover image"
+                  hint="The big photo at the top of your page. Wide photos (16:9) look best. It is also added to your gallery."
+                  src={(business?.galleryUrls || '').split(',').map((u) => u.trim()).filter(Boolean)[0] || null}
+                  onUpload={async (file) => {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('purpose', 'cover');
+                    const res = await apiFetch<{ galleryUrls: string }>('/api/business/media/upload', { method: 'POST', body: fd });
+                    setBusiness((b) => (b ? { ...b, galleryUrls: res.galleryUrls } : b));
+                  }}
+                />
+              </div>
+            )}
 
             <div className="form-group">
               <label className="form-label" htmlFor="registrationNumber">

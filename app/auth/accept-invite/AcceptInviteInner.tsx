@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import shared from '../auth-shared.module.css';
 import styles from './accept-invite.module.css';
 
@@ -13,11 +14,13 @@ type Preview = {
   designation?: string;
   businessName: string;
   branchName: string;
+  existingAccount?: boolean;
 };
 
 export default function AcceptInviteInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { login } = useAuth();
   const token = searchParams.get('token') || '';
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,8 +56,14 @@ export default function AcceptInviteInner() {
         skipAuth: true,
         body: JSON.stringify({ token, ...form }),
       });
-      setMessage('Account created. You can sign in now.');
-      setTimeout(() => router.push('/auth/login'), 1200);
+      // Sign straight in and land on their profile (photo + bio) as the first step.
+      try {
+        await login({ email: preview!.email, password: form.password });
+        router.push('/business/staff-profile?welcome=1');
+        return;
+      } catch {
+        setMessage(preview?.existingAccount ? 'You joined the team. Sign in to continue.' : 'Account created. You can sign in now.');
+      }
     } catch (err: unknown) {
       const e2 = err as { message?: string };
       setError(e2?.message || 'Could not accept invite.');
@@ -87,7 +96,11 @@ export default function AcceptInviteInner() {
           <i className="fa-solid fa-envelope-open-text" />
         </div>
         <h2 className={shared.authTitle}>Accept staff invite</h2>
-        <p className={shared.authSubtitle}>Complete your profile to join your team on Duemet.</p>
+        <p className={shared.authSubtitle}>
+          {preview?.existingAccount
+            ? 'You already have a Duemet account. Enter its password to join this team. You keep one login for booking and for work.'
+            : 'Create your login to see your bookings, shifts and earnings.'}
+        </p>
       </div>
 
       {loading && (
@@ -114,7 +127,7 @@ export default function AcceptInviteInner() {
               <p className={styles.inviteBannerMeta}>
                 Branch: {preview.branchName}
                 <br />
-                Role: {preview.displayName}
+                Name: {preview.displayName}
                 {preview.designation ? ` · ${preview.designation}` : ''}
               </p>
             </div>
@@ -126,6 +139,7 @@ export default function AcceptInviteInner() {
           </div>
 
           <form onSubmit={onSubmit} className={shared.authForm}>
+            {!preview.existingAccount && (<>
             <div className={shared.row2}>
               <div className={shared.fieldGroup}>
                 <label htmlFor="firstName">First name</label>
@@ -159,9 +173,10 @@ export default function AcceptInviteInner() {
                 placeholder="+92 300 1234567"
               />
             </div>
+            </>)}
 
             <div className={shared.fieldGroup}>
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{preview.existingAccount ? 'Your Duemet password' : 'Choose a password'}</label>
               <div className={shared.passwordWrap}>
                 <input
                   id="password"
@@ -169,7 +184,7 @@ export default function AcceptInviteInner() {
                   className={shared.fieldInput}
                   value={form.password}
                   onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                  placeholder="Min 6 characters"
+                  placeholder={preview.existingAccount ? '' : 'At least 8 characters'}
                   required
                   minLength={8}
                 />
@@ -188,10 +203,10 @@ export default function AcceptInviteInner() {
             <button type="submit" className={shared.submitBtn} disabled={submitting}>
               {submitting ? (
                 <>
-                  <span className="spinner" /> Creating account…
+                  <span className="spinner" /> Joining…
                 </>
               ) : (
-                'Accept invite'
+                'Join the team'
               )}
             </button>
           </form>

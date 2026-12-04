@@ -6,14 +6,20 @@ import { useAuth } from '@/lib/auth-context';
 import type { OwnerPlan } from '@/lib/plan';
 import UpgradePrompt from '@/components/UpgradePrompt';
 
+/** Super admin rule for one owner menu: the feature it needs (null = open) and what to do without it. */
+export type MenuRule = { featureCode: string | null; whenLocked: 'LOCK' | 'HIDE' };
+
 type OwnerPlanContextValue = {
   plan: OwnerPlan | null;
+  /** Menu rules by page path (e.g. /business/front-desk), from Admin → Plans & limits → Menus. */
+  menus: Record<string, MenuRule>;
   loaded: boolean;
   refresh: () => Promise<void>;
 };
 
 const OwnerPlanContext = createContext<OwnerPlanContextValue>({
   plan: null,
+  menus: {},
   loaded: false,
   refresh: async () => undefined,
 });
@@ -21,6 +27,7 @@ const OwnerPlanContext = createContext<OwnerPlanContextValue>({
 export function OwnerPlanProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [plan, setPlan] = useState<OwnerPlan | null>(null);
+  const [menus, setMenus] = useState<Record<string, MenuRule>>({});
   const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -33,8 +40,12 @@ export function OwnerPlanProvider({ children }: { children: React.ReactNode }) {
     }
     const endpoint = user?.listingMode === 'INDIVIDUAL' ? '/api/provider/plan' : '/api/business/plan';
     try {
-      const data = await apiFetch<OwnerPlan>(endpoint);
+      const [data, rules] = await Promise.all([
+        apiFetch<OwnerPlan>(endpoint),
+        apiFetch<({ key: string } & MenuRule)[]>('/api/workspace/plan-menus').catch(() => []),
+      ]);
       setPlan(data);
+      setMenus(Object.fromEntries(rules.map((r) => [r.key, { featureCode: r.featureCode, whenLocked: r.whenLocked }])));
     } catch {
       setPlan(null);
     } finally {
@@ -47,7 +58,7 @@ export function OwnerPlanProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ plan, loaded, refresh }), [plan, loaded, refresh]);
+  const value = useMemo(() => ({ plan, menus, loaded, refresh }), [plan, menus, loaded, refresh]);
 
   return (
     <OwnerPlanContext.Provider value={value}>

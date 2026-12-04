@@ -54,7 +54,7 @@ export const ADMIN_NAV: NavGroup[] = [
     icon: 'fa-tags',
     children: [
       { href: '/admin/categories', icon: 'fa-tags', label: 'Categories' },
-      { href: '/admin/geo-areas', icon: 'fa-map-location-dot', label: 'Geo areas' },
+      { href: '/admin/geo-areas', icon: 'fa-map-location-dot', label: 'Areas' },
       { href: '/admin/community', icon: 'fa-flag', label: 'Community' },
     ],
   },
@@ -65,6 +65,7 @@ export const ADMIN_NAV: NavGroup[] = [
     children: [
       { href: '/admin/billing', icon: 'fa-file-invoice', label: 'Billing' },
       { href: '/admin/plans', icon: 'fa-layer-group', label: 'Plans & limits' },
+      { href: '/admin/help', icon: 'fa-circle-question', label: 'Help content' },
       { href: '/admin/support', icon: 'fa-life-ring', label: 'Support' },
       { href: '/admin/disputes', icon: 'fa-scale-balanced', label: 'Disputes' },
     ],
@@ -145,8 +146,8 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     icon: 'fa-chart-pie',
     children: [
       { href: '/business/reports', icon: 'fa-chart-line', label: 'Performance', exact: true },
-      { href: '/business/reports/team', icon: 'fa-user-tie', label: 'Team', entitlement: 'full_insights' },
-      { href: '/business/reports/customers', icon: 'fa-users', label: 'Customers & services', entitlement: 'full_insights' },
+      { href: '/business/reports/team', icon: 'fa-user-tie', label: 'Team' },
+      { href: '/business/reports/customers', icon: 'fa-users', label: 'Customers & services' },
     ],
   },
   {
@@ -154,7 +155,7 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     label: 'Operations',
     icon: 'fa-calendar-check',
     children: [
-      { href: '/business/front-desk', icon: 'fa-bell-concierge', label: 'Front desk', entitlement: 'front_desk' },
+      { href: '/business/front-desk', icon: 'fa-bell-concierge', label: 'Front desk' },
       { href: '/business/bookings', icon: 'fa-calendar-check', label: 'Bookings' },
       { href: '/business/availability', icon: 'fa-clock', label: 'Availability' },
       { href: '/business/booking-tools', icon: 'fa-sliders', label: 'Booking tools' },
@@ -166,11 +167,11 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     label: 'Team operations',
     icon: 'fa-people-roof',
     children: [
-      { href: '/business/staff-schedule', icon: 'fa-calendar-week', label: 'Staff schedule', entitlement: 'staff_tools' },
-      { href: '/business/time-off', icon: 'fa-umbrella-beach', label: 'Time off & swaps', entitlement: 'staff_tools' },
-      { href: '/business/attendance', icon: 'fa-user-clock', label: 'Attendance', entitlement: 'staff_tools' },
-      { href: '/business/team-pay', icon: 'fa-money-check-dollar', label: 'Commission & pay', entitlement: 'staff_tools' },
-      { href: '/business/checklists', icon: 'fa-list-check', label: 'Checklists', entitlement: 'staff_tools' },
+      { href: '/business/staff-schedule', icon: 'fa-calendar-week', label: 'Staff schedule' },
+      { href: '/business/time-off', icon: 'fa-umbrella-beach', label: 'Time off & swaps' },
+      { href: '/business/attendance', icon: 'fa-user-clock', label: 'Attendance' },
+      { href: '/business/team-pay', icon: 'fa-money-check-dollar', label: 'Commission & pay' },
+      { href: '/business/checklists', icon: 'fa-list-check', label: 'Checklists' },
     ],
   },
   {
@@ -189,8 +190,8 @@ export const BUSINESS_OWNER_NAV: NavGroup[] = [
     icon: 'fa-tags',
     children: [
       { href: '/business/services', icon: 'fa-tags', label: 'Services' },
-      { href: '/business/packages', icon: 'fa-gift', label: 'Packages', entitlement: 'packages' },
-      { href: '/business/peak-pricing', icon: 'fa-bolt', label: 'Peak pricing', entitlement: 'peak_pricing' },
+      { href: '/business/packages', icon: 'fa-gift', label: 'Packages' },
+      { href: '/business/peak-pricing', icon: 'fa-bolt', label: 'Peak pricing' },
       { href: '/business/gallery', icon: 'fa-images', label: 'Gallery' },
     ],
   },
@@ -260,7 +261,7 @@ export const PROVIDER_NAV: NavGroup[] = [
       { href: '/provider/customers', icon: 'fa-users', label: 'Customers' },
       { href: '/provider/availability', icon: 'fa-clock', label: 'Availability' },
       { href: '/provider/booking-tools', icon: 'fa-sliders', label: 'Booking tools' },
-      { href: '/provider/front-desk', icon: 'fa-bell-concierge', label: 'Front desk', entitlement: 'front_desk' },
+      { href: '/provider/front-desk', icon: 'fa-bell-concierge', label: 'Front desk' },
       { href: '/provider/payments', icon: 'fa-wallet', label: 'Payments' },
     ],
   },
@@ -269,7 +270,7 @@ export const PROVIDER_NAV: NavGroup[] = [
     label: 'Coverage & catalog',
     icon: 'fa-map-location-dot',
     children: [
-      { href: '/provider/service-areas', icon: 'fa-map-location-dot', label: 'Service areas', entitlement: 'home_service' },
+      { href: '/provider/service-areas', icon: 'fa-map-location-dot', label: 'Service areas' },
       { href: '/provider/services', icon: 'fa-tags', label: 'Services' },
       { href: '/provider/gallery', icon: 'fa-images', label: 'Gallery' },
     ],

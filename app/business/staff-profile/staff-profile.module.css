@@ -8,3 +8,6 @@
 .form {
   padding: 18px;
 }
+
+.nudge { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; padding: 12px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-size: 0.88rem; }
+.nudge i { margin-top: 3px; }

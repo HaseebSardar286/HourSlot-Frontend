@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import AreaPicker, { type PickedArea } from '@/components/AreaPicker';
 import dynamic from 'next/dynamic';
 import { apiFetch } from '@/lib/api';
 import { useOwnerPlan } from '@/lib/owner-plan-context';
@@ -9,7 +10,6 @@ import { hasFeature } from '@/lib/plan';
 import PageHeader from '@/components/PageHeader';
 import EmptyState from '@/components/EmptyState';
 import Skeleton from '@/components/Skeleton';
-import CustomSelect from '@/components/CustomSelect';
 import FormField from '@/components/FormField';
 import styles from '@/app/phase1.module.css';
 
@@ -29,7 +29,6 @@ type ServiceArea = {
   status?: string;
 };
 
-type GeoArea = { id: number; name: string };
 
 export default function ProviderServiceAreasPage() {
   const { plan, loaded: planLoaded } = useOwnerPlan();
@@ -37,13 +36,12 @@ export default function ProviderServiceAreasPage() {
   const unavailable = planLoaded && plan != null && !hasFeature(plan, 'home_service');
   const maxAreas = Number(plan?.entitlements?.max_service_areas ?? 3);
   const [areas, setAreas] = useState<ServiceArea[]>([]);
-  const [geoAreas, setGeoAreas] = useState<GeoArea[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [coverageType, setCoverageType] = useState<'NAMED' | 'RADIUS'>('NAMED');
-  const [geoAreaId, setGeoAreaId] = useState('');
+  const [pickedArea, setPickedArea] = useState<PickedArea | null>(null);
   const [areaName, setAreaName] = useState('');
   const [latitude, setLatitude] = useState(31.5204);
   const [longitude, setLongitude] = useState(74.3587);
@@ -65,15 +63,8 @@ export default function ProviderServiceAreasPage() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!locale.countryCode || !locale.city) return;
-    const params = new URLSearchParams({ country: locale.countryCode, city: locale.city });
-    apiFetch<GeoArea[]>(`/api/public/geo/areas?${params}`, { skipAuth: true })
-      .then(setGeoAreas)
-      .catch(() => setGeoAreas([]));
-  }, [locale.countryCode, locale.city]);
-
-  const atLimit = maxAreas < 999 && areas.length >= maxAreas;
+  // -1 = unlimited (Admin → Plans & limits).
+  const atLimit = maxAreas >= 0 && areas.length >= maxAreas;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -81,8 +72,8 @@ export default function ProviderServiceAreasPage() {
       setError(`Your plan allows up to ${maxAreas} service areas.`);
       return;
     }
-    if (coverageType === 'NAMED' && !geoAreaId) {
-      setError('Select a named area.');
+    if (coverageType === 'NAMED' && !pickedArea) {
+      setError('Search for an area and choose it from the list.');
       return;
     }
     if (coverageType === 'RADIUS' && (!areaName.trim() || !radiusKm)) {
@@ -97,7 +88,7 @@ export default function ProviderServiceAreasPage() {
         method: 'POST',
         body: JSON.stringify(
           coverageType === 'NAMED'
-            ? { coverageType, geoAreaId: Number(geoAreaId), status: 'ACTIVE' }
+            ? { coverageType, geoAreaId: pickedArea!.id, status: 'ACTIVE' }
             : {
                 coverageType,
                 areaName: areaName.trim(),
@@ -108,7 +99,7 @@ export default function ProviderServiceAreasPage() {
               }
         ),
       });
-      setGeoAreaId('');
+      setPickedArea(null);
       setAreaName('');
       setRadiusKm('10');
       setMessage('Service area added.');
@@ -148,7 +139,7 @@ export default function ProviderServiceAreasPage() {
     <div className={styles.page}>
       <PageHeader
         title="Service areas"
-        subtitle={`Tell customers where you operate. ${maxAreas >= 999 ? 'Unlimited' : `${areas.length}/${maxAreas}`} areas on your plan.`}
+        subtitle={`Tell customers where you operate. ${maxAreas < 0 ? 'Unlimited' : `${areas.length}/${maxAreas}`} areas on your plan.`}
       />
       {message && <div className="success-alert"><i className="fa-solid fa-circle-check" /> {message}</div>}
       {error && <div className="error-alert"><i className="fa-solid fa-triangle-exclamation" /> {error}</div>}
@@ -164,14 +155,9 @@ export default function ProviderServiceAreasPage() {
         </div>
         {coverageType === 'NAMED' ? (
           <div className="form-group">
-            <label className="form-label">Area in {locale.city || 'your city'}</label>
-            <CustomSelect
-              value={geoAreaId}
-              onChange={setGeoAreaId}
-              options={geoAreas.map((area) => ({ value: String(area.id), label: area.name }))}
-              placeholder={geoAreas.length ? 'Select area' : 'No named areas available'}
-              disabled={!geoAreas.length}
-            />
+            <label className="form-label" htmlFor="areaSearch">Area</label>
+            <AreaPicker id="areaSearch" value={pickedArea} onChange={setPickedArea} country={locale.countryCode}
+              placeholder={`Search an area${locale.city ? ` in ${locale.city}` : ''}, e.g. Gulberg`} />
           </div>
         ) : (
           <div>
@@ -193,7 +179,7 @@ export default function ProviderServiceAreasPage() {
           </div>
         )}
         <div className={styles.actions}>
-          <button className="btn btn-primary" type="submit" disabled={saving || atLimit || (coverageType === 'NAMED' && !geoAreas.length)}>
+          <button className="btn btn-primary" type="submit" disabled={saving || atLimit || (coverageType === 'NAMED' && !pickedArea)}>
             {saving ? 'Adding…' : atLimit ? 'Limit reached' : 'Add service area'}
           </button>
         </div>

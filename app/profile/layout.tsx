@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/auth-context';
 import BrandLogo from '@/components/BrandLogo';
 import HeaderNav from '@/components/HeaderNav';
 import NotificationPanel from '@/components/NotificationPanel';
+import HelpPanel from '@/components/help/HelpPanel';
+import { audienceOf } from '@/lib/help';
 import PageMotion from '@/components/PageMotion';
 import { loginHref, registerHref } from '@/lib/auth-redirect';
 import { apiFetch } from '@/lib/api';
@@ -123,7 +125,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
               <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} />
             </button>
           </div>
-          <nav className={styles.sideNav} aria-label="Customer">
+          <nav className={styles.sideNav} aria-label="Customer" data-tour="sidebar">
             {sidebarCollapsed
               ? CUSTOMER_NAV.map((item) => sideLink(item))
               : CUSTOMER_SIDEBAR.map((entry) => {
@@ -190,7 +192,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
               >
                 <i className="fa-solid fa-heart" aria-hidden />
               </Link>
-              <NotificationPanel />
+              <span data-tour="notifications" style={{ display: 'inline-flex' }}><NotificationPanel /></span>
               <div className={styles.userWrap}>
                 <button type="button" className={styles.userBtn} onClick={() => setUserOpen((v) => !v)}>
                   <span className={styles.avatar}>{initials || 'U'}</span>
@@ -211,6 +213,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
           <div className={isExplore ? styles.dashBodyFill : styles.dashBody}>
             <PageMotion>{children}</PageMotion>
           </div>
+          <HelpPanel audience={audienceOf(user)} />
           <nav className={styles.bottomNav} aria-label="Customer">
             {MOBILE_NAV.map((item) => (
               <Link

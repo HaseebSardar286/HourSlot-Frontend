@@ -76,3 +76,17 @@ export const USAGE_OF: Record<string, keyof OwnerPlan['usage']> = {
   max_branches: 'branches',
   max_service_areas: 'serviceAreas',
 };
+
+/**
+ * Whether an owner menu is open on the current plan, per the super admin's menu rules.
+ * Unknown plan or no rule = open (the server still enforces its own checks).
+ */
+export function menuAccess(
+  plan: OwnerPlan | null,
+  rule: { featureCode: string | null; whenLocked: 'LOCK' | 'HIDE' } | undefined,
+): { locked: boolean; hidden: boolean; feature: string | null; unlocksAt: string | null } {
+  const feature = rule?.featureCode || null;
+  if (!plan || !feature) return { locked: false, hidden: false, feature, unlocksAt: null };
+  const locked = !hasFeature(plan, feature);
+  return { locked, hidden: locked && rule?.whenLocked === 'HIDE', feature, unlocksAt: plan.unlocksAt?.[feature] || null };
+}

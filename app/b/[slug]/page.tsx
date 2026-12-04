@@ -28,6 +28,7 @@ type PublicService = {
 type PublicStaff = {
   id: number;
   displayName?: string;
+  photoUrl?: string | null;
   designation?: string;
   specialty?: string;
   bio?: string;
@@ -490,7 +491,7 @@ export default function PublicProviderPage() {
               <div className={`${styles.teamGrid} hs-stagger`}>
                 {staff.map((member) => (
                   <article key={member.id} className={styles.teamCard}>
-                    <div className={styles.teamAvatar}>{(member.displayName || '?').charAt(0)}</div>
+                    <div className={styles.teamAvatar}>{member.photoUrl ? <img src={member.photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} /> : (member.displayName || '?').charAt(0)}</div>
                     <div>
                       <h3>{member.displayName}</h3>
                       <span>{member.designation || member.specialty || 'Specialist'}</span>

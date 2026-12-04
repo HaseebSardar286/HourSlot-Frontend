@@ -10,6 +10,7 @@ import CustomSelect from '@/components/CustomSelect';
 import AuthProgress from '../AuthProgress';
 import { AuthFlipLink } from '../AuthFlip';
 import styles from './register.module.css';
+import { usePlatform } from '@/lib/platform';
 
 const FALLBACK_CATEGORY_ICONS: Record<string, string> = {
   salon: 'fa-scissors',
@@ -116,6 +117,10 @@ function RegisterForm() {
     : '/auth/login';
 
   const [step, setStep] = useState(1);
+  const platform = usePlatform();
+  const signupKey = { CUSTOMER: 'signup.customers', INDIVIDUAL: 'signup.providers', BUSINESS_OWNER: 'signup.businesses' } as const;
+  const roleOpen = (v: keyof typeof signupKey) => platform.registration_open !== false && platform[signupKey[v]] !== false;
+  const openRoles = ROLE_OPTIONS.filter((o) => roleOpen(o.value));
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -440,7 +445,7 @@ function RegisterForm() {
   const roleTabs = (
     <div className={styles.roleSticky}>
       <div className={styles.roleSeg} role="radiogroup" aria-label="Account type">
-        {ROLE_OPTIONS.map((opt) => (
+        {openRoles.map((opt) => (
           <label
             key={opt.value}
             className={`${styles.rolePill} ${formData.role === opt.value ? styles.rolePillOn : ''}`}
@@ -463,7 +468,11 @@ function RegisterForm() {
         ))}
       </div>
       <p className={styles.roleHint}>
-        {ROLE_OPTIONS.find((o) => o.value === formData.role)?.desc}
+        {openRoles.length === 0
+          ? 'New sign-ups are paused right now. Please check back soon.'
+          : roleOpen(formData.role as keyof typeof signupKey)
+            ? ROLE_OPTIONS.find((o) => o.value === formData.role)?.desc
+            : 'Sign-ups for this account type are paused right now. Pick another type above.'}
       </p>
     </div>
   );

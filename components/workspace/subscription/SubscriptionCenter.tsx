@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HelpTip from '@/components/help/HelpTip';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, openAuthedFile } from '@/lib/api';
 import { useOwnerPlan } from '@/lib/owner-plan-context';
 import { USAGE_OF } from '@/lib/plan';
 import { INVOICE_STATUS, billNumber, dateLabel, money, type BillingOverview, type Invoice } from '@/lib/payments';
@@ -11,6 +12,7 @@ import Modal from '@/components/Modal';
 import PlanPayModal, { type PlanPayment } from '../PlanPayModal';
 import t from '../tools.module.css';
 import s from './subscription.module.css';
+import FrozenItemsPanel from './FrozenItemsPanel';
 
 type Feature = { code: string; label: string; kind: 'LIMIT' | 'FEATURE'; unit: string | null; description: string | null };
 type CatalogPlan = { code: string; entitlements: Record<string, number | boolean> };
@@ -129,7 +131,7 @@ export default function SubscriptionCenter() {
   type Status = { label: string; tone: string; line: string };
   const provisional = open?.status === 'PAYMENT_SUBMITTED' && open.provisionalState === 'ACTIVE' && open.planCode === currentCode;
   const status: Status = provisional
-    ? { label: 'Confirming payment', tone: s.toneBlue, line: `Switched on while we confirm your transfer for ${open!.months} ${open!.months === 1 ? 'month' : 'months'}. Once confirmed, the paid period starts and your invoice is issued.` }
+    ? { label: 'Confirming payment', tone: s.toneBlue, line: `On while we check your payment${open!.provisionalUntil ? ` (until ${shortDate(open!.provisionalUntil)})` : ''}. Once confirmed it runs ${open!.months} full ${open!.months === 1 ? 'month' : 'months'} from that day; if it can't be confirmed, the plan switches off.` }
     : !paid
     ? { label: 'Free', tone: s.toneSlate, line: 'Free forever. Upgrade any time; nothing you set up is lost.' }
     : sub?.complimentary
@@ -281,6 +283,8 @@ export default function SubscriptionCenter() {
       {notice && <div className={`${t.alert} ${t.alertOk}`} role="status"><i className="fa-solid fa-circle-check" /> <span style={{ flex: 1 }}>{notice}</span><button type="button" className={s.dismiss} onClick={() => setNotice(null)} aria-label="Dismiss">×</button></div>}
 
       {/* ------------------------------------------------ where you stand */}
+      <FrozenItemsPanel />
+
       <section className={s.hero} aria-label="Your plan">
         <div className={s.heroTop}>
           <div className={s.heroMain}>
@@ -328,7 +332,7 @@ export default function SubscriptionCenter() {
               return (
                 <div key={f.code} className={s.meter}>
                   <div className={s.meterTop}>
-                    <span>{f.label}</span>
+                    <span>{f.label}{f.code === 'max_bookings_monthly' && <HelpTip tip="plan.bookings-limit" />}</span>
                     <strong>{used.toLocaleString()}<em> / {unlimited ? '∞' : max.toLocaleString()}</em></strong>
                   </div>
                   <div className={s.bar} role="progressbar" aria-label={`${f.label} used`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -367,6 +371,12 @@ export default function SubscriptionCenter() {
             </span>
           </div>
           <span className={`${t.chip} ${TONE[INVOICE_STATUS[open.status].tone]}`}>{INVOICE_STATUS[open.status].label}</span>
+          {open.hasProof && (
+            <button type="button" className={`${t.btn} ${t.btnSm} ${s.btnOutline}`}
+              onClick={() => openAuthedFile(`/api/workspace/billing/invoices/${open.id}/proof`).catch(() => setError('Could not open the screenshot.'))}>
+              <i className="fa-solid fa-image" /> Your screenshot
+            </button>
+          )}
           {open.status === 'ISSUED' && (
             <div className={s.attentionActions}>
               {plans.find((p) => p.code === open.planCode)?.cardReady && open.months === 1 && (
@@ -546,8 +556,9 @@ export default function SubscriptionCenter() {
             </div>
             <ul className={s.howList}>
               {checkout.plan.cardReady && checkout.months === 1 && <li><i className="fa-solid fa-credit-card" /> <span><strong>Card:</strong> switches on straight away and renews monthly. Turn off any time.</span></li>}
-              <li><i className="fa-solid fa-building-columns" /> <span><strong>Bank or wallet:</strong> send the amount to Duemet&apos;s account and enter the transaction ID. The plan switches on right away while we confirm it.</span></li>
-              {!checkout.plan.cardReady && <li className={s.muted}><i className="fa-solid fa-circle-info" /> <span>Card payments are coming soon.</span></li>}
+              <li><i className="fa-solid fa-building-columns" /> <span><strong>Bank or wallet:</strong> send the amount to Duemet&apos;s account, then upload a screenshot of the payment with the transaction ID.</span></li>
+              <li><i className="fa-solid fa-bolt" /> <span><strong>Switches on now:</strong> the plan works straight away while we check your payment (up to 5 days).</span></li>
+              <li><i className="fa-solid fa-calendar-check" /> <span><strong>Full period from confirmation:</strong> once confirmed, it runs {checkout.months === 12 ? 'a full year' : checkout.months === 1 ? 'a full month' : `${checkout.months} full months`} from that day. If the payment can&apos;t be confirmed, the plan switches off.</span></li>
             </ul>
           </div>
         )}

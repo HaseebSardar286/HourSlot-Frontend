@@ -105,6 +105,7 @@ export interface Staff {
   id: number;
   name: string;
   designation?: string;
+  photoUrl?: string | null;
   specialty?: string;
   branch: { id: number; name: string };
   rating?: number;

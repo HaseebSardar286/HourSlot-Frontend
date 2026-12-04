@@ -17,6 +17,7 @@ export function PayeeDetails({ payee }: { payee?: Payee }) {
     ['Bank', payee.bankName],
     ['Account number', payee.accountNumber],
     ['IBAN', payee.iban],
+    ['Raast ID', payee.raast],
     ['JazzCash', payee.jazzcash],
     ['Easypaisa', payee.easypaisa],
   ];
@@ -30,6 +31,10 @@ export function PayeeDetails({ payee }: { payee?: Payee }) {
           </div>
         ))}
       </dl>
+      {payee.qrImageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={payee.qrImageUrl} alt="Duemet payment QR code" style={{ width: 168, height: 168, objectFit: 'contain', border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff' }} />
+      )}
       {payee.instructions && <p className={s.hint}>{payee.instructions}</p>}
     </div>
   );

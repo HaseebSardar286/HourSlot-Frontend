@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, FormEvent } from 'react';
+import HelpTip from '@/components/help/HelpTip';
 import { apiFetch } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
 import EmptyState from '@/components/EmptyState';
@@ -368,7 +369,7 @@ export default function ServicesPage() {
           <div className={styles.twoCol}>
             <div className="form-group">
               <label className="form-label" htmlFor="servicePrice">
-                Price:
+                Price: <HelpTip tip="service.price" />
               </label>
               <input
                 id="servicePrice"
@@ -444,7 +445,7 @@ export default function ServicesPage() {
             <div className={styles.twoCol}>
               <div className="form-group">
                 <label className="form-label" htmlFor="serviceDuration">
-              Duration (min):
+              Duration (min): <HelpTip tip="service.duration" />
             </label>
                 <input
                   id="serviceDuration"

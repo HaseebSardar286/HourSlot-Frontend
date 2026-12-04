@@ -1,3 +1,4 @@
+import MaintenanceBanner from '@/components/MaintenanceBanner';
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -68,6 +69,7 @@ export default function RootLayout({
         <PwaRegister />
         <FlashHost />
         <SmoothHScroll />
+        <MaintenanceBanner />
         <AuthProvider>
           <ToastProvider>
             {children}

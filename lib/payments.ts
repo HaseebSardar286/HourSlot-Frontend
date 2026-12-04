@@ -155,6 +155,9 @@ export type Payee = {
   iban?: string | null;
   jazzcash?: string | null;
   easypaisa?: string | null;
+  raast?: string | null;
+  /** Duemet's payment QR image, uploaded by an admin. */
+  qrImageUrl?: string | null;
   instructions?: string | null;
   configured: boolean;
 };
@@ -195,6 +198,8 @@ export type Invoice = {
   provisionalState?: 'ACTIVE' | 'CONFIRMED' | 'REVERTED' | null;
   provisionalUntil?: string | null;
   wasRejected?: boolean;
+  /** A payment screenshot was uploaded (plan payments). */
+  hasProof?: boolean;
   payee?: Payee;
 };
 

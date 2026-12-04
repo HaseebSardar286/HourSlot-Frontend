@@ -6,9 +6,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { OwnerPlanProvider, useOwnerPlan } from '@/lib/owner-plan-context';
 import { OrgLocaleProvider } from '@/lib/org-locale-context';
-import { hasFeature } from '@/lib/plan';
+import { menuAccess } from '@/lib/plan';
+import LockedPage from '@/components/workspace/LockedPage';
 import { apiFetch } from '@/lib/api';
 import NotificationPanel from '@/components/NotificationPanel';
+import HelpPanel from '@/components/help/HelpPanel';
 import PlanRenewalBanner from '@/components/workspace/PlanRenewalBanner';
 import { fetchPresence, pushPresence } from '@/lib/provider-presence';
 import styles from './provider-layout.module.css';
@@ -26,7 +28,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
 
 function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, loading, logout, updateSession } = useAuth();
-  const { plan, loaded: planLoaded } = useOwnerPlan();
+  const { plan, menus, loaded: planLoaded } = useOwnerPlan();
   const router = useRouter();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -169,10 +171,25 @@ function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
     return match?.label || 'Provider dashboard';
   };
 
+  // Opening a locked page directly (bookmark, typed URL) shows the upgrade card instead of the page.
+  const activeLeaf = flatLeaves
+    .filter((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const activeAccess = activeLeaf ? menuAccess(plan, menus[activeLeaf.href]) : null;
+  const lockedHere = planLoaded && activeLeaf && activeAccess?.locked ? { label: activeLeaf.label, unlocksAt: activeAccess.unlocksAt } : null;
+
+  // Hidden menus (rule HIDE) are left out, and so is a group with nothing left in it.
+  const shownGroups = PROVIDER_NAV
+    .map((g) => ({ ...g, children: g.children.filter((c) => !(menuAccess(plan, menus[c.href]).hidden)) }))
+    .filter((g) => g.children.length > 0);
+
   const initials = `${user?.firstName?.charAt(0) || ''}${user?.lastName?.charAt(0) || ''}`;
 
   const renderLeaf = (link: NavItem, forceShowLabel = false) => {
-    const locked = !!link.entitlement && planLoaded && !hasFeature(plan, link.entitlement);
+    // Menu rules come from Admin → Plans & limits → Menus.
+    const access = menuAccess(plan, menus[link.href]);
+    const locked = access.locked && planLoaded;
+    if (access.hidden) return null;
     return (
       <Link
         key={link.href}
@@ -224,8 +241,8 @@ function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <nav className={styles.sidebarNav}>
-          {PROVIDER_NAV.map((group) => {
+        <nav className={styles.sidebarNav} data-tour="sidebar">
+          {shownGroups.map((group) => {
             const picked = openPick && openPick.path === pathname ? openPick.id : undefined;
             const open = !collapsed && (picked === undefined
               ? group.children.some((child) => pathname.startsWith(child.href))
@@ -296,7 +313,7 @@ function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
               <span>Customer Mode</span>
             </Link>
 
-            <NotificationPanel />
+            <span data-tour="notifications" style={{ display: 'inline-flex' }}><NotificationPanel /></span>
 
             <div className={styles.userProfile}>
               <div className={styles.userAvatar}>{initials}</div>
@@ -313,8 +330,11 @@ function ProviderLayoutInner({ children }: { children: React.ReactNode }) {
 
         <main className={styles.pageBody}>
           <PlanRenewalBanner />
-          {children}
+          {lockedHere ? (
+            <LockedPage label={lockedHere.label} planName={plan?.planName} unlocksAt={lockedHere.unlocksAt} planHref="/provider/plan" />
+          ) : children}
         </main>
+        <HelpPanel audience={'PROVIDER'} />
       </div>
     </div>
   );

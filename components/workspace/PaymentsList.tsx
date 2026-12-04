@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HelpTip from '@/components/help/HelpTip';
 import { apiFetch } from '@/lib/api';
 import Modal from '@/components/Modal';
 import DataTable from '@/components/DataTable';
@@ -441,7 +442,7 @@ export default function PaymentsList({ workspace }: { workspace: Workspace }) {
             <section className={s.panel}>
               <div className={s.panelHead}>
                 <div className={s.panelHeadText}>
-                  <h2>Payment when booking</h2>
+                  <h2>Payment when booking <HelpTip tip="payments.transfer-mode" /></h2>
                   <p>
                     {settings.transferMode === 'OFF'
                       ? 'Customers book and pay you at the visit. You confirm each booking.'

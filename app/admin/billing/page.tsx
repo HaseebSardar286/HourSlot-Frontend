@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, openAuthedFile } from '@/lib/api';
 import Modal from '@/components/Modal';
 import DataTable from '@/components/DataTable';
 import { INVOICE_STATUS, billNumber, dateLabel, methodLabel, money, type Invoice, type InvoiceStatus } from '@/lib/payments';
 import s from '@/components/workspace/tools.module.css';
-import GatewayPanel from './GatewayPanel';
+import PayeePanel from './PayeePanel';
 
 const TONE = { amber: s.chipAmber, blue: s.chipBlue, green: s.chipGreen, slate: s.chipSlate } as const;
 type Filter = InvoiceStatus | '';
@@ -79,9 +79,9 @@ export default function AdminBillingPage() {
         <div>
           <h1>Billing</h1>
           <p>
-            Businesses pay straight into Duemet&apos;s account. Their plan switches on as soon as they report the payment;
-            check each transaction ID against the statement and confirm it to issue the invoice. Not received puts their
-            previous plan back, and so does leaving it unchecked past the verify-by date.
+            Businesses pay into Duemet&apos;s account and upload a screenshot. Their plan switches on straight away while you
+            check it. <strong>Mark paid</strong> starts the full period they paid for from today and issues the invoice.
+            <strong> Not received</strong> switches the plan off at once; a payment left unchecked switches off after 5 days.
           </p>
         </div>
       </header>
@@ -89,7 +89,7 @@ export default function AdminBillingPage() {
       {error && <div className={`${s.alert} ${s.alertErr}`} role="alert"><i className="fa-solid fa-circle-exclamation" /> {error}</div>}
       {notice && <div className={`${s.alert} ${s.alertOk}`} role="status"><i className="fa-solid fa-circle-check" /> {notice}</div>}
 
-      <GatewayPanel />
+      <PayeePanel />
 
       <section className={s.panel}>
         <div className={s.toolbar}>
@@ -159,6 +159,12 @@ export default function AdminBillingPage() {
                   const actionable = inv.status === 'ISSUED' || inv.status === 'PAYMENT_SUBMITTED';
                   return (
                     <div className={s.btnRow} style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                      {inv.hasProof && (
+                        <button type="button" className={`${s.btn} ${s.btnSm} ${s.btnGhost}`}
+                          onClick={() => openAuthedFile(`/api/admin/billing/invoices/${inv.id}/proof`).catch(() => setError('Could not open the screenshot.'))}>
+                          <i className="fa-solid fa-image" /> Screenshot
+                        </button>
+                      )}
                       <a className={`${s.btn} ${s.btnSm} ${s.btnGhost}`} href={`/docs/invoice/${inv.id}?as=admin`} target="_blank" rel="noreferrer">View</a>
                       {inv.status === 'PAYMENT_SUBMITTED' && (
                         <button type="button" className={`${s.btn} ${s.btnSm} ${s.btnGhost}`} disabled={busyId === inv.id}

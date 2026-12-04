@@ -487,3 +487,16 @@
   color: #dc2626;
   background: #fef2f2;
 }
+.avatarImg { width: 48px; height: 48px; flex: none; border-radius: 50%; object-fit: cover; }
+.staffPaused { opacity: 0.7; }
+.pausedTag { color: #b45309; font-weight: 600; }
+.inviteActions { display: inline-flex; gap: 8px; margin-left: auto; }
+.inviteActions button { border: 0; background: none; color: #2563eb; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.sharePanel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; }
+.sharePanel > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.sharePanel strong { font-size: 0.88rem; color: #0f172a; }
+.sharePanel code { font-size: 0.76rem; color: #334155; word-break: break-all; }
+.shareBtns { display: flex; align-items: center; gap: 8px; }
+.shareClose { border: 0; background: none; font-size: 1.2rem; color: #64748b; cursor: pointer; }
+.fieldHint { display: block; margin-top: 6px; font-size: 0.78rem; color: #64748b; }
+.upcomingList { margin: 0 0 12px; padding-left: 18px; font-size: 0.85rem; color: #334155; }

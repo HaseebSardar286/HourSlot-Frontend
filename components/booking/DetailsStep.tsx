@@ -121,7 +121,7 @@ export default function DetailsStep({
                   disabled={!offers}
                   onClick={() => offers && onStaffChange(String(s.id))}
                 >
-                  <div className={styles.staffAvatar}>{(s.name || '?').charAt(0)}</div>
+                  <div className={styles.staffAvatar}>{s.photoUrl ? <img src={s.photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} /> : (s.name || '?').charAt(0)}</div>
                   <div>
                     <strong>{s.name || 'Team member'}</strong>
                     <span>{s.specialty || s.designation || 'Team member'}</span>
