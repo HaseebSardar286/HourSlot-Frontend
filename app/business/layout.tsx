@@ -6,9 +6,12 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { OwnerPlanProvider, useOwnerPlan } from '@/lib/owner-plan-context';
 import { OrgLocaleProvider } from '@/lib/org-locale-context';
-import { hasFeature } from '@/lib/plan';
+import { menuAccess } from '@/lib/plan';
+import LockedPage from '@/components/workspace/LockedPage';
 import { apiFetch } from '@/lib/api';
 import NotificationPanel from '@/components/NotificationPanel';
+import HelpPanel from '@/components/help/HelpPanel';
+import { audienceOf } from '@/lib/help';
 import PlanRenewalBanner from '@/components/workspace/PlanRenewalBanner';
 import styles from './business-layout.module.css';
 import { BUSINESS_OWNER_NAV, BUSINESS_STAFF_GROUPS, BUSINESS_STAFF_NAV, PROVIDER_BLOCKED_PREFIXES, type NavItem } from '@/lib/nav';
@@ -25,7 +28,7 @@ export default function BusinessLayout({ children }: { children: React.ReactNode
 
 function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, loading, logout } = useAuth();
-  const { plan, loaded: planLoaded } = useOwnerPlan();
+  const { plan, menus, loaded: planLoaded } = useOwnerPlan();
   const router = useRouter();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -137,10 +140,23 @@ function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
     return match?.label || 'Business';
   };
 
+  // Opening a locked page directly (bookmark, typed URL) shows the upgrade card instead of the page.
+  const activeLeaf = navGroups.flatMap((g) => g.children).find((l) => l.href === activeHref);
+  const activeAccess = activeLeaf && !(isStaff) ? menuAccess(plan, menus[activeLeaf.href]) : null;
+  const lockedHere = planLoaded && activeLeaf && activeAccess?.locked ? { label: activeLeaf.label, unlocksAt: activeAccess.unlocksAt } : null;
+
+  // Hidden menus (rule HIDE) are left out, and so is a group with nothing left in it.
+  const shownGroups = navGroups
+    .map((g) => ({ ...g, children: g.children.filter((c) => !(!(isStaff) && menuAccess(plan, menus[c.href]).hidden)) }))
+    .filter((g) => g.children.length > 0);
+
   const initials = `${user.firstName?.charAt(0) || ''}${user.lastName?.charAt(0) || ''}`;
 
   const renderLeaf = (link: NavItem, forceShowLabel = false) => {
-    const locked = !!link.entitlement && planLoaded && !hasFeature(plan, link.entitlement);
+    // Menu rules come from Admin → Plans & limits → Menus (staff logins are never shown plan locks).
+    const access = isStaff ? null : menuAccess(plan, menus[link.href]);
+    const locked = !!access?.locked && planLoaded;
+    if (access?.hidden) return null;
     return (
       <Link
         key={link.href}
@@ -211,8 +227,8 @@ function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <nav className={styles.sidebarNav}>
-          {navGroups.map((group) => {
+        <nav className={styles.sidebarNav} data-tour="sidebar">
+          {shownGroups.map((group) => {
                 const picked = openPick && openPick.path === pathname ? openPick.id : undefined;
                 const open = !collapsed && (picked === undefined
                   ? group.children.some((child) => pathname.startsWith(child.href))
@@ -284,7 +300,7 @@ function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
               </Link>
             )}
 
-            <NotificationPanel />
+            <span data-tour="notifications" style={{ display: 'inline-flex' }}><NotificationPanel /></span>
 
             <div className={styles.userProfile}>
               <div className={styles.userAvatar}>{initials}</div>
@@ -303,8 +319,11 @@ function BusinessLayoutInner({ children }: { children: React.ReactNode }) {
 
         <main className={styles.pageBody}>
           {!isStaff && <PlanRenewalBanner />}
-          {children}
+          {lockedHere ? (
+            <LockedPage label={lockedHere.label} planName={plan?.planName} unlocksAt={lockedHere.unlocksAt} planHref="/business/plan" />
+          ) : children}
         </main>
+        <HelpPanel audience={audienceOf(user)} />
       </div>
     </div>
   );

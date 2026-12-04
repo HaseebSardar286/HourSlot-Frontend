@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
 import Skeleton from '@/components/Skeleton';
+import ImageUploadField from '@/components/media/ImageUploadField';
 import styles from './staff-profile.module.css';
 
 type Staff = {
@@ -12,8 +13,13 @@ type Staff = {
   designation?: string;
   specialty?: string;
   bio?: string;
-  branch?: { id: number; name: string };
+  photoUrl?: string | null;
+  branchName?: string | null;
+  businessName?: string | null;
+  upcoming?: number;
 };
+
+const initials = (n: string) => n.trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
 export default function StaffProfilePage() {
   const [staff, setStaff] = useState<Staff | null>(null);
@@ -24,19 +30,14 @@ export default function StaffProfilePage() {
   const [form, setForm] = useState({ name: '', designation: '', specialty: '', bio: '' });
 
   useEffect(() => {
-    apiFetch<Staff[]>('/api/business/staff')
-      .then((rows) => {
-        const mine = rows[0];
-        if (!mine) {
-          setError('No staff profile linked to your account.');
-          return;
-        }
+    apiFetch<Staff>('/api/business/staff/me')
+      .then((mine) => {
         setStaff(mine);
         setForm({
           name: mine.name || '',
           designation: mine.designation || '',
-          specialty: (mine as Staff).specialty || '',
-          bio: (mine as Staff).bio || '',
+          specialty: mine.specialty || '',
+          bio: mine.bio || '',
         });
       })
       .catch((err: { message?: string }) => setError(err?.message || 'Could not load profile.'))
@@ -50,11 +51,11 @@ export default function StaffProfilePage() {
     setError(null);
     setMessage(null);
     try {
-      const updated = await apiFetch<Staff>(`/api/business/staff/${staff.id}/profile`, {
+      await apiFetch(`/api/business/staff/${staff.id}/profile`, {
         method: 'PUT',
         body: JSON.stringify(form),
       });
-      setStaff(updated);
+      setStaff({ ...staff, ...form });
       setMessage('Profile saved.');
     } catch (err: unknown) {
       const e2 = err as { message?: string };
@@ -63,6 +64,10 @@ export default function StaffProfilePage() {
       setSaving(false);
     }
   };
+
+  const missing = staff
+    ? [!staff.photoUrl && 'photo', !staff.bio && 'short bio', !staff.specialty && 'specialties'].filter(Boolean) as string[]
+    : [];
 
   if (loading) {
     return (
@@ -75,7 +80,8 @@ export default function StaffProfilePage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="My staff profile" subtitle={staff?.branch?.name ? `Branch: ${staff.branch.name}` : undefined} />
+      <PageHeader title="My profile"
+        subtitle={staff ? [staff.businessName, staff.branchName].filter(Boolean).join(' · ') || undefined : undefined} />
       {message && (
         <div className="success-alert">
           <i className="fa-solid fa-circle-check" /> {message}
@@ -86,8 +92,30 @@ export default function StaffProfilePage() {
           <i className="fa-solid fa-triangle-exclamation" /> {error}
         </div>
       )}
+      {staff && missing.length > 0 && (
+        <div className={styles.nudge}>
+          <i className="fa-solid fa-user-pen" />
+          <span><strong>Complete your profile.</strong> Customers see this when they choose who to book with. Still to add: {missing.join(', ')}.</span>
+        </div>
+      )}
       {staff && (
         <form className={`surface ${styles.form}`} onSubmit={onSubmit}>
+          <ImageUploadField
+            label="Your photo"
+            hint="A clear, friendly photo of your face works best."
+            src={staff.photoUrl}
+            fallback={initials(staff.name || '?')}
+            onUpload={async (file) => {
+              const fd = new FormData();
+              fd.append('file', file);
+              const res = await apiFetch<{ photoUrl: string }>(`/api/business/staff/${staff.id}/photo`, { method: 'POST', body: fd });
+              setStaff({ ...staff, photoUrl: res.photoUrl });
+            }}
+            onRemove={async () => {
+              await apiFetch(`/api/business/staff/${staff.id}/photo`, { method: 'DELETE' });
+              setStaff({ ...staff, photoUrl: null });
+            }}
+          />
           <div className="form-group">
             <label className="form-label" htmlFor="name">
               Display name

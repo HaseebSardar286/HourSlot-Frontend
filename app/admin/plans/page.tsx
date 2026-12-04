@@ -5,6 +5,7 @@ import { apiFetch } from '@/lib/api';
 import Modal from '@/components/Modal';
 import s from '@/components/workspace/tools.module.css';
 import p from './plans.module.css';
+import MenusPanel, { type PlanMenu } from './MenusPanel';
 
 export interface PlanFeature {
   code: string;
@@ -14,7 +15,12 @@ export interface PlanFeature {
   description: string | null;
   sortOrder: number;
   visible: boolean;
+  /** True when a menu needs it or the code checks it; otherwise it only shows on the plans. */
   enforced: boolean;
+  /** Menus this feature opens (Admin → Menus & pages). */
+  menus?: string[];
+  /** Checks built into the app for this feature. */
+  checks?: string[];
 }
 
 export interface AdminPlan {
@@ -42,6 +48,7 @@ const errText = (e: unknown, fallback: string) => (e as { message?: string })?.m
 export default function AdminPlansPage() {
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [features, setFeatures] = useState<PlanFeature[]>([]);
+  const [menus, setMenus] = useState<PlanMenu[]>([]);
   const [grid, setGrid] = useState<Grid>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -51,9 +58,10 @@ export default function AdminPlansPage() {
   const [planForm, setPlanForm] = useState<PlanForm | null>(null);
   const [featureForm, setFeatureForm] = useState<FeatureForm | null>(null);
 
-  const apply = useCallback((data: { plans: AdminPlan[]; features?: PlanFeature[] }) => {
+  const apply = useCallback((data: { plans: AdminPlan[]; features?: PlanFeature[]; menus?: PlanMenu[] }) => {
     setPlans(data.plans);
     if (data.features) setFeatures(data.features);
+    if (data.menus) setMenus(data.menus);
     const g: Grid = {};
     for (const pl of data.plans) g[pl.code] = { ...pl.values };
     setGrid(g);
@@ -274,10 +282,16 @@ export default function AdminPlansPage() {
                       <th scope="row">
                         <button type="button" className={p.featureName} onClick={() => openFeature(f)} title="Edit feature">
                           {f.label}
-                          {!f.enforced && <span className={p.displayOnly} title="Shown on plans only: the app doesn't check it yet">Display only</span>}
+                          {!f.enforced && <span className={p.displayOnly} title="No menu needs it and the app doesn't check it: it only shows on the plans">Display only</span>}
                           {!f.visible && <span className={p.displayOnly}>Hidden</span>}
                         </button>
                         {f.description && <small>{f.description}</small>}
+                        {(f.menus?.length || f.checks?.length) ? (
+                          <div className={p.controls}>
+                            {f.menus?.map((m) => <span key={m} className={p.menuChip} title="Opens this menu and its page"><i className="fa-solid fa-bars" /> {m}</span>)}
+                            {f.checks?.map((c) => <span key={c} className={p.checkChip} title="Checked inside the app"><i className="fa-solid fa-shield-halved" /> {c}</span>)}
+                          </div>
+                        ) : null}
                       </th>
                       {plans.map((pl) => {
                         const v = grid[pl.code]?.[f.code];
@@ -324,6 +338,20 @@ export default function AdminPlansPage() {
             </div>
           </section>
         </>
+      )}
+
+      {!loading && (
+        <MenusPanel
+          menus={menus}
+          features={features}
+          plans={plans}
+          onSaved={(data, n) => {
+            apply(data);
+            setNotice(`Saved ${n} menu ${n === 1 ? 'change' : 'changes'}. Owners see them the next time a page loads.`);
+            setError(null);
+          }}
+          onError={setError}
+        />
       )}
 
       {/* ---------------- plan form */}
@@ -417,8 +445,9 @@ export default function AdminPlansPage() {
           <div className={s.fieldGrid}>
             {featureForm.isNew && (
               <div className={`${s.alert} ${s.fieldFull}`} style={{ background: '#fffbeb', borderColor: '#fde68a', color: '#92400e' }}>
-                <i className="fa-solid fa-circle-info" /> A new feature shows on the plans and pricing page straight away. The app only
-                enforces it once it has been built, so it&apos;s marked &ldquo;Display only&rdquo; until then.
+                <i className="fa-solid fa-circle-info" /> A new feature shows on the plans and pricing page straight away. To make it lock something, choose it
+                for a menu under <strong>Menus &amp; pages</strong> below: that menu, its page and its data then need it.
+                Until then it&apos;s marked &ldquo;Display only&rdquo;.
               </div>
             )}
             <label className={s.field}>

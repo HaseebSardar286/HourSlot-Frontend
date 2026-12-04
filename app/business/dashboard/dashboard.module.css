@@ -1018,3 +1018,5 @@
 }
 .setupList li:last-child { border-bottom: 0 !important; }
 .tabsContainer { margin-bottom: 16px; }
+
+.brandImages { display: grid; gap: 18px; margin: 6px 0 18px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }

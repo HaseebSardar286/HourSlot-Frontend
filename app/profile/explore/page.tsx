@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef, type FormEvent, type PointerEvent } from 'react';
+import AreaPicker, { type PickedArea } from '@/components/AreaPicker';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -105,7 +106,7 @@ export default function ExplorePage() {
   const [listingMode, setListingMode] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [geoAreaId, setGeoAreaId] = useState('');
-  const [geoAreas, setGeoAreas] = useState<{ id: number; name: string; city?: string }[]>([]);
+  const [areaFilter, setAreaFilter] = useState<PickedArea | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const bootstrapped = useRef(false);
@@ -339,11 +340,6 @@ export default function ExplorePage() {
     }
   };
 
-  useEffect(() => {
-    apiFetch<{ id: number; name: string; city?: string }[]>('/api/public/geo/areas', { skipAuth: true })
-      .then(setGeoAreas)
-      .catch(() => setGeoAreas([]));
-  }, []);
 
   useEffect(() => {
     if (!bootstrapped.current) return;
@@ -913,25 +909,12 @@ export default function ExplorePage() {
                 placeholder="Provider type"
               />
             </label>
-            {geoAreas.length > 0 && (
-              <label className={styles.filterPill}>
-                <span>Area</span>
-                <CustomSelect
-                  variant="compact"
-                  searchable
-                  value={geoAreaId}
-                  onChange={(value) => setGeoAreaId(value)}
-                  options={[
-                    { value: '', label: 'Any area' },
-                    ...geoAreas.map((area) => ({
-                      value: String(area.id),
-                      label: area.city ? `${area.name} (${area.city})` : area.name,
-                    })),
-                  ]}
-                  placeholder="Area"
-                />
-              </label>
-            )}
+            <div className={styles.filterPill} style={{ minWidth: 260 }}>
+              <span>Area</span>
+              {/* Areas businesses already serve (search only: guests never create new areas). */}
+              <AreaPicker value={areaFilter} savedOnly placeholder="Any area: search one"
+                onChange={(area) => { setAreaFilter(area); setGeoAreaId(area ? String(area.id) : ''); }} />
+            </div>
           </div>
         )}
 

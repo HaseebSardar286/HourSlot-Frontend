@@ -38,26 +38,47 @@ export default function PlanPayModal({ payment, payee, onClose, onPaid }: {
   onPaid: (inv: Invoice) => void;
 }) {
   const [form, setForm] = useState({ methodType: 'BANK_TRANSFER' as MethodType, payerName: '', payerAccount: '', reference: '', note: '' });
+  const [proof, setProof] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const ready = form.payerName.trim() && form.payerAccount.trim() && form.reference.trim();
+  const ready = form.payerName.trim() && form.payerAccount.trim() && form.reference.trim() && proof;
+
+  function pickProof(file: File | null) {
+    if (preview) URL.revokeObjectURL(preview);
+    if (file && !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setErr('Upload the screenshot as a JPG, PNG or WebP image.');
+      setProof(null);
+      setPreview(null);
+      return;
+    }
+    if (file && file.size > 8 * 1024 * 1024) {
+      setErr('The screenshot must be 8 MB or smaller.');
+      setProof(null);
+      setPreview(null);
+      return;
+    }
+    setErr(null);
+    setProof(file);
+    setPreview(file ? URL.createObjectURL(file) : null);
+  }
 
   async function submit() {
     if (!payment) return;
     setBusy(true);
     setErr(null);
     try {
-      const inv = await apiFetch<Invoice>('/api/workspace/billing/pay', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...form,
-          planCode: payment.planCode,
-          months: payment.months,
-          invoiceId: payment.invoiceId,
-        }),
-      });
+      // Multipart: the screenshot travels with the details in one request.
+      const data = new FormData();
+      Object.entries(form).forEach(([k, v]) => data.append(k, v));
+      data.append('planCode', payment.planCode);
+      data.append('months', String(payment.months));
+      if (payment.invoiceId) data.append('invoiceId', String(payment.invoiceId));
+      if (proof) data.append('proof', proof);
+      const inv = await apiFetch<Invoice>('/api/workspace/billing/pay', { method: 'POST', body: data });
       setForm({ methodType: 'BANK_TRANSFER', payerName: '', payerAccount: '', reference: '', note: '' });
+      pickProof(null);
       onPaid(inv);
     } catch (e) {
       setErr((e as { message?: string })?.message || 'Could not submit the payment.');
@@ -125,6 +146,20 @@ export default function PlanPayModal({ payment, payee, onClose, onPaid }: {
                 <input id="pp-ref" className={s.input} value={form.reference} maxLength={120}
                   onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="From your bank or wallet app" />
               </label>
+              <div className={s.field}>
+                <span className={s.label}>Screenshot of the payment</span>
+                <label htmlFor="pp-proof" className={s.btn + ' ' + s.btnGhost} style={{ justifyContent: 'center', borderStyle: 'dashed', borderWidth: 1, borderColor: '#cbd5e1' }}>
+                  <i className="fa-solid fa-image" /> {proof ? 'Change screenshot' : 'Upload screenshot'}
+                </label>
+                <input id="pp-proof" type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }}
+                  onChange={(e) => pickProof(e.target.files?.[0] || null)} />
+                {preview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview} alt="Your payment screenshot" style={{ maxHeight: 160, maxWidth: '100%', objectFit: 'contain', borderRadius: 6, border: '1px solid #e2e8f0', marginTop: 6 }} />
+                ) : (
+                  <span className={s.hint}>Required. The confirmation screen from your bank or wallet app, showing the amount and transaction ID.</span>
+                )}
+              </div>
               <label className={s.field}>
                 <span className={s.label}>Note (optional)</span>
                 <input id="pp-note" className={s.input} value={form.note} maxLength={500}
@@ -134,8 +169,9 @@ export default function PlanPayModal({ payment, payee, onClose, onPaid }: {
           </div>
 
           <p className={s.hint}>
-            Submit after the money has left your account. Your plan switches on straight away while we verify the payment,
-            and your invoice appears under Payments › Duemet invoices once it&apos;s confirmed.
+            Submit after the money has left your account. Your plan switches on straight away while we check the payment
+            (up to five days). Once confirmed, your plan runs for the full {payment.months === 1 ? 'month' : `${payment.months} months`} from
+            that day and your invoice appears under Payments › Duemet invoices. If we can&apos;t confirm it, the plan switches off.
           </p>
         </div>
       )}

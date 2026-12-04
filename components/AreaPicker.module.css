@@ -1,0 +1,148 @@
+.wrap {
+  position: relative;
+  width: 100%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.bar:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.bar i {
+  color: #94a3b8;
+}
+
+.bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemOn {
+  background: #eff6ff;
+}
+
+.item > i {
+  color: #64748b;
+}
+
+.item span {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.item strong {
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.item em {
+  font-style: normal;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.newTag {
+  flex: none !important;
+  display: inline-block !important;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.note {
+  padding: 10px;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.credit {
+  padding: 4px 10px 2px;
+  font-size: 0.68rem;
+  color: #94a3b8;
+  text-align: right;
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  font-size: 0.9rem;
+}
+
+.chosen i {
+  color: #2563eb;
+}
+
+.chosen span {
+  flex: 1;
+}
+
+.chosen button {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.err {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: #b91c1c;
+}

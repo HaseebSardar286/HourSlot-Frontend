@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import AreaPicker, { type PickedArea } from '@/components/AreaPicker';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -17,7 +18,6 @@ const LocationPicker = dynamic(
   { ssr: false, loading: () => <Skeleton variant="card" /> }
 );
 
-type GeoArea = { id: number; name: string };
 type SavedArea = { id: number; coverageType: string; areaName?: string; geoArea?: { name: string }; radiusKm?: number };
 type ProfilePayload = {
   business?: {
@@ -35,7 +35,6 @@ export default function ProviderOnboardingPage() {
   const { updateSession, user } = useAuth();
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [needsProfile, setNeedsProfile] = useState(false);
-  const [geoAreas, setGeoAreas] = useState<GeoArea[]>([]);
   const [savedAreas, setSavedAreas] = useState<SavedArea[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +42,7 @@ export default function ProviderOnboardingPage() {
   const [city, setCity] = useState('Lahore');
   const [countryCode, setCountryCode] = useState('PK');
   const [coverageType, setCoverageType] = useState<'NAMED' | 'RADIUS'>('NAMED');
-  const [geoAreaId, setGeoAreaId] = useState('');
+  const [pickedArea, setPickedArea] = useState<PickedArea | null>(null);
   const [areaName, setAreaName] = useState('');
   const [latitude, setLatitude] = useState(31.5204);
   const [longitude, setLongitude] = useState(74.3587);
@@ -89,17 +88,9 @@ export default function ProviderOnboardingPage() {
     };
   }, [updateSession, user?.role]);
 
-  useEffect(() => {
-    if (!countryCode || !city) return;
-    const params = new URLSearchParams({ country: countryCode, city });
-    apiFetch<GeoArea[]>(`/api/public/geo/areas?${params}`, { skipAuth: true })
-      .then(setGeoAreas)
-      .catch(() => setGeoAreas([]));
-  }, [countryCode, city]);
-
   const addArea = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (coverageType === 'NAMED' && !geoAreaId) {
+    if (coverageType === 'NAMED' && !pickedArea) {
       setError('Select a named area.');
       return;
     }
@@ -114,7 +105,7 @@ export default function ProviderOnboardingPage() {
         method: 'POST',
         body: JSON.stringify(
           coverageType === 'NAMED'
-            ? { coverageType, geoAreaId: Number(geoAreaId), status: 'ACTIVE' }
+            ? { coverageType, geoAreaId: pickedArea!.id, status: 'ACTIVE' }
             : {
                 coverageType,
                 areaName: areaName.trim(),
@@ -125,7 +116,7 @@ export default function ProviderOnboardingPage() {
               }
         ),
       });
-      setGeoAreaId('');
+      setPickedArea(null);
       setAreaName('');
       setMessage('Service area added.');
       await refreshAreas();
@@ -220,14 +211,9 @@ export default function ProviderOnboardingPage() {
           </div>
           {coverageType === 'NAMED' ? (
             <div className="form-group" style={{ marginTop: 16 }}>
-              <label className="form-label">Area in {city}</label>
-              <CustomSelect
-                value={geoAreaId}
-                onChange={setGeoAreaId}
-                options={geoAreas.map((area) => ({ value: String(area.id), label: area.name }))}
-                placeholder={geoAreas.length ? 'Select area' : 'No named areas — use radius'}
-                disabled={!geoAreas.length}
-              />
+              <label className="form-label" htmlFor="onbArea">Area</label>
+              <AreaPicker id="onbArea" value={pickedArea} onChange={setPickedArea} country={countryCode}
+                placeholder={`Search an area${city ? ` in ${city}` : ''}, e.g. Gulberg`} />
             </div>
           ) : (
             <div style={{ marginTop: 16 }}>

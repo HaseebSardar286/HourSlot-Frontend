@@ -268,3 +268,85 @@
   font-size: 0.85rem;
   color: #475569;
 }
+
+/* what each feature controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  max-width: 420px;
+}
+
+.menuChip,
+.checkChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.menuChip {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.checkChip {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* menus & pages */
+.groupRow th {
+  background: #f8fafc;
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b !important;
+  text-align: left !important;
+}
+
+.menuName {
+  display: block;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.menuPath {
+  display: block !important;
+  font: 400 0.7rem/1.4 ui-monospace, monospace !important;
+  color: #94a3b8 !important;
+}
+
+.menuSelect {
+  height: 32px;
+  min-width: 170px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.alwaysOpen {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #047857;
+}
+
+.dim {
+  color: #cbd5e1;
+}
+
+.yes {
+  color: #16a34a;
+}
+
+.no {
+  color: #94a3b8;
+}
