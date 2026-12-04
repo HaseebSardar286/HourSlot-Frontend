@@ -12,6 +12,7 @@ type TestBiz = {
   plan: string | null;
   visible: boolean;
   ownerEmail: string | null;
+  password: string;
   branches: number;
   staff: number;
 };
@@ -76,13 +77,13 @@ export default function TestBusinessesPage() {
 
       {logins.length > 0 && (
         <div className={`${s.alert} ${s.alertOk}`} role="status" style={{ display: 'block' }}>
-          <strong><i className="fa-solid fa-key" /> Owner logins. Copy these now, the passwords are not shown again.</strong>
+          <strong><i className="fa-solid fa-key" /> Owner logins</strong>
           <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
             {logins.map((l) => (
               <li key={l.email}><b>{l.name || l.email}</b>{l.plan ? ` (${planName(l.plan)})` : ''}: <code>{l.email}</code> / <code>{l.password}</code></li>
             ))}
           </ul>
-          <button type="button" className={`${s.btn} ${s.btnGhost}`} style={{ marginTop: 8 }} onClick={() => setLogins([])}>Done, hide passwords</button>
+          <button type="button" className={`${s.btn} ${s.btnGhost}`} style={{ marginTop: 8 }} onClick={() => setLogins([])}>Close</button>
         </div>
       )}
 
@@ -104,7 +105,7 @@ export default function TestBusinessesPage() {
                       <td><strong>{b.name}</strong><br /><a href={`/b/${b.slug}`} target="_blank" rel="noreferrer" style={{ fontSize: '0.8rem' }}>/b/{b.slug}</a></td>
                       <td>{planName(b.plan)}</td>
                       <td>{b.branches} / {b.staff}</td>
-                      <td><code style={{ fontSize: '0.78rem' }}>{b.ownerEmail || '—'}</code></td>
+                      <td><code style={{ fontSize: '0.78rem' }}>{b.ownerEmail || '—'}</code><br /><code style={{ fontSize: '0.78rem' }}>{b.password}</code></td>
                       <td>
                         <button type="button" role="switch" aria-checked={b.visible} disabled={busy === `v${b.id}`} onClick={() => toggle(b)}
                           className={`${s.btn} ${b.visible ? s.btnPrimary : s.btnGhost}`}>
@@ -113,7 +114,7 @@ export default function TestBusinessesPage() {
                       </td>
                       <td>
                         <button type="button" className={`${s.btn} ${s.btnGhost}`} disabled={busy === `p${b.id}`} onClick={() => reset(b)}>
-                          <i className="fa-solid fa-key" /> New password
+                          <i className="fa-solid fa-key" /> Reset password
                         </button>
                       </td>
                     </tr>
