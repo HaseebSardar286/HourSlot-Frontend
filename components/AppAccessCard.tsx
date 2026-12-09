@@ -2,42 +2,26 @@
 
 import { useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
-import { disablePush, enablePush, getPushState, isIos, isStandalone, type PushState } from '@/lib/push';
+import { disablePush, enablePush, getPushState, type PushState } from '@/lib/push';
 
-type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const STATE_TEXT: Record<PushState, string> = {
   unsupported: "This browser can't show notifications. Try Chrome, Edge, Firefox or Safari.",
-  'needs-install': 'On iPhone, first add Duemet to your Home Screen (below), then open it from there to turn on notifications.',
+  'needs-install': 'On iPhone, notifications work only after adding Duemet to your Home Screen from Safari (Share, then Add to Home Screen).',
   'disabled-on-server': 'Notifications are not set up on this server yet.',
   denied: 'Notifications are blocked for this site. Allow them in your browser settings, then reload.',
   off: 'Get booking updates, job changes and waitlist alerts on this device.',
   on: 'Notifications are on for this device.',
 };
 
-/** "Install the app" + "Turn on notifications" card for dashboards and the profile page. */
+/** "Turn on notifications" card for dashboards and the profile page. */
 export default function AppAccessCard() {
   const [push, setPush] = useState<PushState | null>(null);
-  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
     void getPushState().then(setPush);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInstalled(isStandalone());
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e as InstallPromptEvent);
-    };
-    const onInstalled = () => setInstalled(true);
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
   }, []);
 
   const run = async (fn: () => Promise<void>) => {
@@ -57,40 +41,8 @@ export default function AppAccessCard() {
   return (
     <section className="card" style={{ padding: 18, display: 'grid', gap: 10, marginBottom: 18 }}>
       <strong>
-        <i className="fa-solid fa-mobile-screen-button" /> Duemet on your phone
+        <i className="fa-solid fa-bell" /> Notifications
       </strong>
-
-      {!installed && (
-        <div style={{ display: 'grid', gap: 6 }}>
-          {installEvent ? (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{ justifySelf: 'start' }}
-              onClick={() =>
-                void run(async () => {
-                  await installEvent.prompt();
-                  const choice = await installEvent.userChoice;
-                  if (choice.outcome === 'accepted') setInstalled(true);
-                  setInstallEvent(null);
-                })
-              }
-            >
-              <i className="fa-solid fa-download" /> Install app
-            </button>
-          ) : isIos() ? (
-            <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-              To install: tap <i className="fa-solid fa-arrow-up-from-bracket" /> <strong>Share</strong>, then{' '}
-              <strong>Add to Home Screen</strong>.
-            </p>
-          ) : (
-            <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-              To install: open your browser menu and choose <strong>Install app</strong> or{' '}
-              <strong>Add to Home screen</strong>.
-            </p>
-          )}
-        </div>
-      )}
 
       <p style={{ margin: 0, color: 'var(--text-muted)' }}>{STATE_TEXT[push]}</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

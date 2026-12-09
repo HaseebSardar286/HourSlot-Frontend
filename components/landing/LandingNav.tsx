@@ -5,6 +5,7 @@ import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import styles from './landing.module.css';
 
+
 const LINKS = [
   { href: '/profile/explore', label: 'Explore', external: true },
   { href: '#how', label: 'How it works' },

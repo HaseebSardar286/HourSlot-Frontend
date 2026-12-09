@@ -1254,7 +1254,7 @@
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  grid-template-columns: 1.5fr repeat(4, 1fr);
   gap: 40px;
 }
 
@@ -1395,10 +1395,7 @@
     display: flex;
   }
 
-  .navActions .navCta {
-    display: none;
-  }
-
+  .navActions .navCta,
   .mobileMenu .navCta {
     display: inline-flex;
     margin-top: 8px;

@@ -800,6 +800,10 @@ textarea.input { height: auto; min-height: 80px; padding: 10px 12px; resize: ver
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (min-width: 861px) {
+  .grid2Wide { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+
 @media (max-width: 860px) {
   .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
 }

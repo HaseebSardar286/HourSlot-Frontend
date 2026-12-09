@@ -85,6 +85,10 @@ export function destinationAfterAuth(
   if (role === 'SUPER_ADMIN') {
     return dashboard;
   }
+  // Account pages every role may come back to after signing in (e.g. the store-required delete page).
+  if (returnUrl === '/delete-account') {
+    return returnUrl;
+  }
   if (isIndividualProvider(hints)) {
     return isBookingReturnUrl(returnUrl) ? returnUrl : dashboard;
   }

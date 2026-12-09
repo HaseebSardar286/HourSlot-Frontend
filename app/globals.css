@@ -953,3 +953,23 @@ a.glass-card:hover {
 @media (prefers-reduced-motion: reduce) {
   .flash, .flash-out { animation-duration: 0.01s !important; }
 }
+
+/* Plain file inputs: match the app's buttons and never overflow on phones. */
+input[type="file"] {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-muted, #64748b);
+}
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 8px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 5px;
+  background: #eff6ff;
+  color: #2563eb;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: #dbeafe; }
