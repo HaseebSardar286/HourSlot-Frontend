@@ -902,6 +902,11 @@
     text-decoration: none;
     font-size: 0.68rem;
     font-weight: 700;
+    font-family: inherit;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
   }
 
   .bottomLink i {

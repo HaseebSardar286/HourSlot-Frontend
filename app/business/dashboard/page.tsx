@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
+import AppAccessCard from '@/components/AppAccessCard';
+import DeleteAccountCard from '@/components/DeleteAccountCard';
 import EmptyState from '@/components/EmptyState';
 import Skeleton from '@/components/Skeleton';
 import StatusBadge from '@/components/StatusBadge';
@@ -898,6 +900,9 @@ export default function BusinessDashboardPage() {
           </form>
         </div>
       )}
+
+      <AppAccessCard />
+      <DeleteAccountCard />
     </div>
   );
 }

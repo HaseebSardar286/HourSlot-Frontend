@@ -9,6 +9,7 @@ import PageHeader from '@/components/PageHeader';
 import Skeleton from '@/components/Skeleton';
 import StatusBadge from '@/components/StatusBadge';
 import AppAccessCard from '@/components/AppAccessCard';
+import DeleteAccountCard from '@/components/DeleteAccountCard';
 import Dropdown from '@/components/ui/Dropdown';
 import styles from './dashboard.module.css';
 
@@ -326,6 +327,7 @@ export default function SoloDashboardPage() {
       </section>
 
       <AppAccessCard />
+      <DeleteAccountCard />
 
       <section className={styles.stats}>
         <div className={styles.stat}>

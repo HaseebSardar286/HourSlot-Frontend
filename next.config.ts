@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { networkInterfaces } from "node:os";
 
 // Where the Spring Boot API lives. Set BACKEND_URL (build/runtime env) per deployment.
 const backendUrl = (process.env.BACKEND_URL || "http://localhost:8090").replace(/\/+$/, "");
@@ -12,7 +13,19 @@ const imageHosts = [
     .filter(Boolean),
 ];
 
+// Dev only: let a phone's browser on the same Wi-Fi load the dev
+// server through this PC's network address. Add more hosts with DEV_ORIGINS=host1,host2.
+const lanAddresses = Object.values(networkInterfaces())
+  .flat()
+  .filter((n) => n && n.family === "IPv4" && !n.internal)
+  .map((n) => n!.address);
+const devOrigins = [
+  ...lanAddresses,
+  ...(process.env.DEV_ORIGINS || "").split(",").map((h) => h.trim()).filter(Boolean),
+];
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: devOrigins,
   experimental: {
     // Community video uploads (up to 50 MB) pass through middleware, which buffers 10 MB by default.
     proxyClientMaxBodySize: '55mb',

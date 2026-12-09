@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { apiFetch } from '@/lib/api';
 import AppAccessCard from '@/components/AppAccessCard';
+import DeleteAccountCard from '@/components/DeleteAccountCard';
 import PageHeader from '@/components/PageHeader';
 import FormField from '@/components/FormField';
 import Skeleton from '@/components/Skeleton';
@@ -194,6 +195,7 @@ export default function ProfilePage() {
       )}
 
       <AppAccessCard />
+      <DeleteAccountCard />
 
       <div className={styles.quickLinks}>
         <Link href="/profile/bookings" className={styles.quickLink}>

@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     orientation: 'portrait',
     background_color: '#f6f8fb',
-    theme_color: '#0f172a',
+    theme_color: '#f6f8fb',
     categories: ['business', 'productivity', 'lifestyle'],
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -21,6 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: 'My bookings', url: '/profile/bookings', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      { name: 'Business dashboard', url: '/business/dashboard', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
       { name: 'Provider dashboard', url: '/provider/dashboard', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
     ],
   };

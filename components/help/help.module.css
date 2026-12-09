@@ -584,7 +584,11 @@
 
 @media (max-width: 640px) {
   .fab {
-    right: 14px;
-    bottom: 80px;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    opacity: 0.92;
   }
 }

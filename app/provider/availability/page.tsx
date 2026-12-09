@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader';
 import Skeleton from '@/components/Skeleton';
 
 import { TimePicker } from '@/components/ui/DatePicker';
+import av from './availability.module.css';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 type Hour = {
@@ -98,13 +99,13 @@ export default function SoloAvailabilityPage() {
 
       <div className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
         {rows.map((row, idx) => (
-          <div key={row.dayOfWeek} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr auto', gap: 10, alignItems: 'center' }}>
-            <strong>{DAYS[row.dayOfWeek]}</strong>
-            <TimePicker aria-label={`${DAYS[row.dayOfWeek]} opens`} value={row.startTime} disabled={row.closed}
-              onChange={(v) => setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, startTime: v } : r)))} />
-            <TimePicker aria-label={`${DAYS[row.dayOfWeek]} closes`} value={row.endTime} disabled={row.closed} min={row.startTime || undefined}
-              onChange={(v) => setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, endTime: v } : r)))} />
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
+          <div key={row.dayOfWeek} className={av.row}>
+            <strong className={av.day}>{DAYS[row.dayOfWeek]}</strong>
+            <div className={av.open}><TimePicker aria-label={`${DAYS[row.dayOfWeek]} opens`} value={row.startTime} disabled={row.closed}
+              onChange={(v) => setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, startTime: v } : r)))} /></div>
+            <div className={av.close}><TimePicker aria-label={`${DAYS[row.dayOfWeek]} closes`} value={row.endTime} disabled={row.closed} min={row.startTime || undefined}
+              onChange={(v) => setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, endTime: v } : r)))} /></div>
+            <label className={av.closed}>
               <input
                 type="checkbox"
                 checked={row.closed}

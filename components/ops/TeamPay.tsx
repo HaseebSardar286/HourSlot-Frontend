@@ -83,7 +83,7 @@ export default function TeamPay() {
         <Kpi label="Total to pay" value={money(pay?.totals.payout, cur)} icon="fa-wallet" tone={s.tAmber} sub="commission + tips" />
       </div>
 
-      <div className={s.grid2} style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)' }}>
+      <div className={`${s.grid2} ${s.grid2Wide}`}>
         <section className={s.panel}>
           <div className={s.panelHead}><div><h2><i className="fa-solid fa-money-check-dollar" style={{ color: '#2563eb' }} /> Pay summary</h2><p>Salaries aren&apos;t included; add them in your payroll.</p></div></div>
           <div className={`${s.tableWrap} ${s.panelBody}`}>
